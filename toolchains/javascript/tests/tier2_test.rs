@@ -43,7 +43,18 @@ mod javascript_toolchain_tier2 {
                     .await
                     .unwrap();
 
-                assert_eq!(output.requires, expected, "{package_manager}");
+                assert_eq!(
+                    output.requires,
+                    expected
+                        .into_iter()
+                        .map(|id| ToolchainRequirement {
+                            id: id.into(),
+                            setup_toolchain: Some(RequirementPhase::After),
+                            setup_environment: Some(RequirementPhase::After),
+                        })
+                        .collect::<Vec<_>>(),
+                    "{package_manager}"
+                );
             }
         }
     }

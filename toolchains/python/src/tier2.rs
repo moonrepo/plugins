@@ -25,23 +25,26 @@ pub fn define_requirements(
 ) -> FnResult<Json<DefineRequirementsOutput>> {
     let config = parse_toolchain_config_schema::<PythonToolchainConfig>(input.toolchain_config)?;
 
+    // Package managers must be set up after Python
+    let require_after = |id: String| ToolchainRequirement {
+        id,
+        setup_toolchain: Some(RequirementPhase::After),
+        setup_environment: Some(RequirementPhase::After),
+    };
+
     Ok(Json(DefineRequirementsOutput {
         requires: match config.package_manager {
             // `uv pip` installs with the pip toolchain's args,
             // and creates the venv with the uv toolchain's
             Some(PythonPackageManager::UvPip) => {
-                vec!["unstable_uv".into(), "unstable_pip".into()]
+                vec![
+                    require_after("unstable_uv".into()),
+                    require_after("unstable_pip".into()),
+                ]
             }
-            Some(package_manager) => vec![format!("unstable_{package_manager}")],
+            Some(package_manager) => vec![require_after(format!("unstable_{package_manager}"))],
             None => vec![],
         },
-        // We must ensure package managers are fully installed
-        // before we setup the environment, otherwise commands fail
-        for_setup_environment: true,
-        // However, we don't want this when we setup this toolchain,
-        // because the package managers depend on us, and it would
-        // introduce a cycle
-        for_setup_toolchain: false,
     }))
 }
 

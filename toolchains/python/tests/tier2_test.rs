@@ -35,7 +35,17 @@ mod python_toolchain_tier2 {
                     .await
                     .unwrap();
 
-                assert_eq!(output.requires, expected);
+                assert_eq!(
+                    output.requires,
+                    expected
+                        .into_iter()
+                        .map(|id| ToolchainRequirement {
+                            id: id.into(),
+                            setup_toolchain: Some(RequirementPhase::After),
+                            setup_environment: Some(RequirementPhase::After),
+                        })
+                        .collect::<Vec<_>>()
+                );
             }
         }
     }
