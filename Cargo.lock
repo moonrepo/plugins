@@ -6970,6 +6970,8 @@ version = "0.0.0"
 dependencies = [
  "common",
  "moon_pdk_api",
+ "rustc-hash",
+ "starbase_sandbox",
 ]
 
 [[package]]
