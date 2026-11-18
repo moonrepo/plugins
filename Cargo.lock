@@ -156,7 +156,7 @@ dependencies = [
  "proto_pdk",
  "proto_pdk_test_utils",
  "rustc-hash",
- "schematic 0.20.12",
+ "schematic",
  "serde",
  "starbase_sandbox",
  "starbase_utils",
@@ -418,7 +418,7 @@ dependencies = [
  "nodejs_package_json",
  "proto_pdk",
  "proto_pdk_test_utils",
- "schematic 0.20.12",
+ "schematic",
  "serde",
  "starbase_sandbox",
  "starbase_utils",
@@ -436,7 +436,7 @@ dependencies = [
  "moon_pdk",
  "moon_pdk_api",
  "moon_pdk_test_utils",
- "schematic 0.20.12",
+ "schematic",
  "serde",
  "serde_json",
  "starbase_sandbox",
@@ -571,7 +571,7 @@ dependencies = [
  "proto_pdk",
  "proto_pdk_test_utils",
  "rustc-hash",
- "schematic 0.20.12",
+ "schematic",
  "serde",
  "starbase_sandbox",
  "starbase_utils",
@@ -1463,7 +1463,7 @@ dependencies = [
  "nodejs_package_json",
  "proto_pdk",
  "proto_pdk_test_utils",
- "schematic 0.20.12",
+ "schematic",
  "serde",
  "starbase_sandbox",
  "starbase_utils",
@@ -1481,7 +1481,7 @@ dependencies = [
  "moon_pdk",
  "moon_pdk_api",
  "moon_pdk_test_utils",
- "schematic 0.20.12",
+ "schematic",
  "serde",
  "serde_json",
  "starbase_sandbox",
@@ -1722,7 +1722,7 @@ dependencies = [
  "proto_pdk",
  "proto_pdk_api",
  "proto_pdk_test_utils",
- "schematic 0.20.12",
+ "schematic",
  "serde",
  "serde_json",
  "starbase_sandbox",
@@ -1743,7 +1743,7 @@ dependencies = [
  "moon_pdk_api",
  "moon_pdk_test_utils",
  "moon_target",
- "schematic 0.20.12",
+ "schematic",
  "serde",
  "serde_json",
  "starbase_sandbox",
@@ -2418,7 +2418,7 @@ dependencies = [
  "proto_pdk",
  "proto_pdk_api",
  "proto_pdk_test_utils",
- "schematic 0.20.12",
+ "schematic",
  "serde",
  "starbase_sandbox",
  "starbase_utils",
@@ -2438,7 +2438,7 @@ dependencies = [
  "moon_pdk",
  "moon_pdk_api",
  "moon_pdk_test_utils",
- "schematic 0.20.12",
+ "schematic",
  "serde",
  "serde_json",
  "starbase_sandbox",
@@ -3066,7 +3066,7 @@ dependencies = [
  "proto_pdk",
  "proto_pdk_api",
  "proto_pdk_test_utils",
- "schematic 0.20.12",
+ "schematic",
  "serde",
  "serde_json",
  "starbase_sandbox",
@@ -3091,7 +3091,7 @@ dependencies = [
  "nodejs_package_json",
  "package-lock-json-parser",
  "rustc-hash",
- "schematic 0.20.12",
+ "schematic",
  "serde",
  "serde_json",
  "shell-words",
@@ -3237,7 +3237,7 @@ dependencies = [
  "proto_pdk",
  "proto_pdk_api",
  "proto_pdk_test_utils",
- "schematic 0.20.12",
+ "schematic",
  "serde",
  "starbase_sandbox",
  "starbase_utils",
@@ -3621,7 +3621,7 @@ dependencies = [
  "miette 7.6.0",
  "relative-path",
  "rustc-hash",
- "schematic 0.21.3",
+ "schematic",
  "serde",
  "starbase_id",
  "starbase_styles",
@@ -3639,7 +3639,7 @@ dependencies = [
  "regex",
  "rustc-hash",
  "scc",
- "schematic 0.21.3",
+ "schematic",
  "serde",
  "serde_json",
  "starbase_utils",
@@ -3671,7 +3671,7 @@ dependencies = [
  "moon_project",
  "moon_task",
  "rustc-hash",
- "schematic 0.21.3",
+ "schematic",
  "serde",
  "warpgate_pdk",
 ]
@@ -3688,7 +3688,7 @@ dependencies = [
  "moon_task",
  "proto_pdk_api",
  "rustc-hash",
- "schematic 0.21.3",
+ "schematic",
  "serde",
  "serde_json",
  "warpgate_api",
@@ -3730,7 +3730,7 @@ dependencies = [
  "miette 7.6.0",
  "moon_common",
  "regex",
- "schematic 0.21.3",
+ "schematic",
  "serde",
  "thiserror 2.0.21",
  "tracing",
@@ -3811,7 +3811,7 @@ dependencies = [
  "proto_pdk_test_utils",
  "regex",
  "rustc-hash",
- "schematic 0.20.12",
+ "schematic",
  "serde",
  "serde_json",
  "starbase_sandbox",
@@ -3831,7 +3831,7 @@ dependencies = [
  "moon_pdk_test_utils",
  "node_depman_tool",
  "proto_pdk_api",
- "schematic 0.20.12",
+ "schematic",
  "serde",
  "serde_json",
  "starbase_sandbox",
@@ -3849,7 +3849,7 @@ dependencies = [
  "nodejs_package_json",
  "proto_pdk",
  "proto_pdk_test_utils",
- "schematic 0.20.12",
+ "schematic",
  "serde",
  "serial_test",
  "starbase_sandbox",
@@ -3869,7 +3869,7 @@ dependencies = [
  "moon_pdk_api",
  "moon_pdk_test_utils",
  "node_tool",
- "schematic 0.20.12",
+ "schematic",
  "serde",
  "serde_json",
  "starbase_sandbox",
@@ -3936,7 +3936,7 @@ dependencies = [
  "proto_pdk",
  "proto_pdk_test_utils",
  "rustc-hash",
- "schematic 0.20.12",
+ "schematic",
  "serde",
  "starbase_sandbox",
  "starbase_utils",
@@ -4763,7 +4763,7 @@ dependencies = [
  "reqwest",
  "rustc-hash",
  "scc",
- "schematic 0.21.3",
+ "schematic",
  "serde",
  "serde_json",
  "shell-words",
@@ -4786,9 +4786,9 @@ dependencies = [
 
 [[package]]
 name = "proto_pdk"
-version = "0.37.1"
+version = "0.37.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bf029467bec52429bb6c445e32ea834b6076a8fba993ab46f04676297be39871"
+checksum = "be1d7998e5918be655363d862bc4f4e6c57bc93f928e3493eca7396836e0a361"
 dependencies = [
  "extism-pdk",
  "proto_pdk_api",
@@ -4805,7 +4805,7 @@ checksum = "cd0a4df396aafc1ffa878f45607c1223ff7f8822820549b690c560ad568e6411"
 dependencies = [
  "derive_setters",
  "rustc-hash",
- "schematic 0.21.3",
+ "schematic",
  "serde",
  "serde_json",
  "system_env 0.12.0",
@@ -4891,7 +4891,7 @@ dependencies = [
  "extism-pdk",
  "moon_config",
  "moon_pdk_api",
- "schematic 0.20.12",
+ "schematic",
  "serde",
  "toolchain_common",
 ]
@@ -4920,7 +4920,7 @@ dependencies = [
  "moon_config",
  "moon_pdk_api",
  "python_poetry_tool",
- "schematic 0.20.12",
+ "schematic",
  "serde",
  "toolchain_common",
 ]
@@ -4934,7 +4934,7 @@ dependencies = [
  "proto_pdk_api",
  "proto_pdk_test_utils",
  "regex",
- "schematic 0.20.12",
+ "schematic",
  "serde",
  "starbase_sandbox",
  "starbase_utils",
@@ -4956,7 +4956,7 @@ dependencies = [
  "pep508_rs",
  "proto_pdk_api",
  "python_tool",
- "schematic 0.20.12",
+ "schematic",
  "serde",
  "serde_json",
  "starbase_sandbox",
@@ -4989,7 +4989,7 @@ dependencies = [
  "moon_config",
  "moon_pdk_api",
  "python_uv_tool",
- "schematic 0.20.12",
+ "schematic",
  "serde",
  "toolchain_common",
 ]
@@ -5466,7 +5466,7 @@ dependencies = [
  "proto_pdk",
  "proto_pdk_api",
  "proto_pdk_test_utils",
- "schematic 0.20.12",
+ "schematic",
  "serde",
  "starbase_sandbox",
  "starbase_utils",
@@ -5486,7 +5486,7 @@ dependencies = [
  "moon_pdk_test_utils",
  "rubund",
  "ruby_tool",
- "schematic 0.20.12",
+ "schematic",
  "serde",
  "serde_json",
  "starbase_sandbox",
@@ -5537,7 +5537,7 @@ dependencies = [
  "proto_pdk_api",
  "rust_tool",
  "rustc-hash",
- "schematic 0.20.12",
+ "schematic",
  "serde",
  "serde_json",
  "starbase_sandbox",
@@ -5732,25 +5732,6 @@ dependencies = [
 
 [[package]]
 name = "schematic"
-version = "0.20.12"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "00e36179a1f783009cabbd72afbda7ea34f21490f222127cb4ad5a5d835085d2"
-dependencies = [
- "convert_case 0.12.0",
- "indexmap",
- "miette 7.6.0",
- "schematic_macros 0.20.11",
- "schematic_types 0.12.11",
- "serde",
- "serde-content",
- "serde_path_to_error",
- "starbase_styles",
- "thiserror 2.0.21",
- "tracing",
-]
-
-[[package]]
-name = "schematic"
 version = "0.21.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8b9b65049e64d8ba1adea67780133e8c16c5237202484016dfe7bd53f93973d7"
@@ -5762,8 +5743,8 @@ dependencies = [
  "miette 7.6.0",
  "regex",
  "rpkl",
- "schematic_macros 0.21.3",
- "schematic_types 0.13.3",
+ "schematic_macros",
+ "schematic_types",
  "serde",
  "serde-content",
  "serde_json",
@@ -5773,19 +5754,6 @@ dependencies = [
  "thiserror 2.0.21",
  "toml 1.2.1+spec-1.1.0",
  "tracing",
-]
-
-[[package]]
-name = "schematic_core"
-version = "0.1.11"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2c7682baa49b42244e239897768766ed59927cbd26e59b7862a768ae71c2bfb2"
-dependencies = [
- "convert_case 0.12.0",
- "darling 0.24.1",
- "proc-macro2",
- "quote",
- "syn 3.0.10",
 ]
 
 [[package]]
@@ -5803,34 +5771,13 @@ dependencies = [
 
 [[package]]
 name = "schematic_macros"
-version = "0.20.11"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "92b7052d5e38ff752cb86d76ca7c38cc6e8fb9464e364263473be78df30e4e6e"
-dependencies = [
- "proc-macro2",
- "quote",
- "schematic_core 0.1.11",
- "syn 3.0.10",
-]
-
-[[package]]
-name = "schematic_macros"
 version = "0.21.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "407b83e5f4a53bc6bd48a684bcfb0049500a9bcbd38ea6bb839d9895cda992c9"
 dependencies = [
  "quote",
- "schematic_core 0.2.3",
+ "schematic_core",
  "syn 3.0.10",
-]
-
-[[package]]
-name = "schematic_types"
-version = "0.12.11"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0f114a9a2a81e9fbba88eb50b5ec299209cd2b6795a2737ec505c1b36da202e6"
-dependencies = [
- "indexmap",
 ]
 
 [[package]]
@@ -6401,7 +6348,7 @@ dependencies = [
  "compact_str 0.10.0",
  "miette 7.6.0",
  "regex",
- "schematic 0.21.3",
+ "schematic",
  "serde",
  "thiserror 2.0.21",
 ]
@@ -6561,7 +6508,7 @@ dependencies = [
  "proto_pdk",
  "proto_pdk_api",
  "proto_pdk_test_utils",
- "schematic 0.20.12",
+ "schematic",
  "serde",
  "starbase_sandbox",
  "starbase_utils",
@@ -6644,7 +6591,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2b0d245c7031b8a8397eed87a2089aa70b608dc6ea2f017f58143ee39f1a9236"
 dependencies = [
  "regex",
- "schematic 0.21.3",
+ "schematic",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
@@ -7120,7 +7067,7 @@ dependencies = [
  "moon_pdk_test_utils",
  "moon_project",
  "moon_target",
- "schematic 0.20.12",
+ "schematic",
  "serde",
  "serde_json",
  "starbase_sandbox",
@@ -7360,7 +7307,7 @@ dependencies = [
  "pest",
  "pest_derive",
  "regex",
- "schematic 0.21.3",
+ "schematic",
  "serde",
  "thiserror 2.0.21",
 ]
@@ -7414,7 +7361,7 @@ dependencies = [
  "rust-netrc",
  "rustc-hash",
  "scc",
- "schematic 0.21.3",
+ "schematic",
  "serde",
  "serde_json",
  "starbase_archive",
@@ -7441,7 +7388,7 @@ dependencies = [
  "anyhow",
  "derive_setters",
  "rustc-hash",
- "schematic 0.21.3",
+ "schematic",
  "serde",
  "serde_json",
  "starbase_id",
@@ -8536,7 +8483,7 @@ dependencies = [
  "proto_pdk",
  "proto_pdk_api",
  "proto_pdk_test_utils",
- "schematic 0.20.12",
+ "schematic",
  "serde",
  "serde_json",
  "starbase_sandbox",
@@ -8554,7 +8501,7 @@ dependencies = [
  "proto_pdk",
  "proto_pdk_api",
  "proto_pdk_test_utils",
- "schematic 0.20.12",
+ "schematic",
  "serde",
  "serde_json",
  "starbase_sandbox",
