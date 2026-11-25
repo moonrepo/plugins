@@ -166,6 +166,8 @@ pub fn parse_manifest(
     output.publishable =
         manifest.name.is_some() && manifest.version.is_some() && manifest.exports.is_some();
 
+    output.name = manifest.name.clone();
+
     Ok(Json(output))
 }
 

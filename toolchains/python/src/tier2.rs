@@ -28,7 +28,8 @@ pub fn define_requirements(
 
     // Package managers must be set up after Python
     let require_after = |id: String| ToolchainRequirement {
-        id,
+        id: Id::raw(id),
+        install_dependencies: Some(RequirementPhase::After),
         setup_toolchain: Some(RequirementPhase::After),
         setup_environment: Some(RequirementPhase::After),
     };
@@ -46,6 +47,7 @@ pub fn define_requirements(
             Some(package_manager) => vec![require_after(format!("unstable_{package_manager}"))],
             None => vec![],
         },
+        ..Default::default()
     }))
 }
 

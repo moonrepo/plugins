@@ -22,7 +22,8 @@ mod node_depman_toolchain_tier2 {
                 assert_eq!(
                     output.requires,
                     [ToolchainRequirement {
-                        id: "node".into(),
+                        id: Id::raw("node"),
+                        install_dependencies: Some(RequirementPhase::Before),
                         setup_toolchain: Some(RequirementPhase::Before),
                         setup_environment: Some(RequirementPhase::Before),
                     }],

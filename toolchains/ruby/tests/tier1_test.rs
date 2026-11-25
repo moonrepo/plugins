@@ -20,6 +20,7 @@ mod ruby_toolchain_tier1 {
             let output = plugin
                 .register_toolchain(RegisterToolchainInput {
                     id: Id::raw("ruby"),
+                    ..Default::default()
                 })
                 .await;
 
@@ -64,6 +65,7 @@ mod ruby_toolchain_tier1 {
                         working_dir: plugin.plugin.to_virtual_path(sandbox.path()),
                         ..Default::default()
                     },
+                    ..Default::default()
                 })
                 .await;
 
@@ -82,6 +84,7 @@ mod ruby_toolchain_tier1 {
                         working_dir: plugin.plugin.to_virtual_path(sandbox.path()),
                         ..Default::default()
                     },
+                    ..Default::default()
                 })
                 .await;
 
@@ -99,6 +102,7 @@ mod ruby_toolchain_tier1 {
                         working_dir: plugin.plugin.to_virtual_path(sandbox.path()),
                         ..Default::default()
                     },
+                    ..Default::default()
                 })
                 .await;
 

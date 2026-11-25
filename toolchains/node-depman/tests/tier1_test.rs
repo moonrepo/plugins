@@ -13,7 +13,10 @@ mod node_depman_toolchain_tier1 {
             let plugin = sandbox.create_toolchain("npm").await;
 
             let output = plugin
-                .register_toolchain(RegisterToolchainInput { id: Id::raw("npm") })
+                .register_toolchain(RegisterToolchainInput {
+                    id: Id::raw("npm"),
+                    ..Default::default()
+                })
                 .await;
 
             assert_eq!(output.name, "npm");
@@ -33,7 +36,10 @@ mod node_depman_toolchain_tier1 {
             let plugin = sandbox.create_toolchain("nub").await;
 
             let output = plugin
-                .register_toolchain(RegisterToolchainInput { id: Id::raw("nub") })
+                .register_toolchain(RegisterToolchainInput {
+                    id: Id::raw("nub"),
+                    ..Default::default()
+                })
                 .await;
 
             assert_eq!(output.name, "nub");
@@ -52,6 +58,7 @@ mod node_depman_toolchain_tier1 {
             let output = plugin
                 .register_toolchain(RegisterToolchainInput {
                     id: Id::raw("pnpm"),
+                    ..Default::default()
                 })
                 .await;
 
@@ -74,6 +81,7 @@ mod node_depman_toolchain_tier1 {
             let output = plugin
                 .register_toolchain(RegisterToolchainInput {
                     id: Id::raw("yarn"),
+                    ..Default::default()
                 })
                 .await;
 

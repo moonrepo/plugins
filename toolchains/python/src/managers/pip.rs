@@ -223,6 +223,8 @@ pub fn parse_pyproject_toml(path: &VirtualPath, output: &mut ParseManifestOutput
         insert_poetry_deps(&mut output.dev_dependencies, &poetry.dev_dependencies);
     }
 
+    output.name = manifest.get_name().map(|name| name.to_owned());
+
     Ok(())
 }
 

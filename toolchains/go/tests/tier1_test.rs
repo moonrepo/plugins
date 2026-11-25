@@ -14,7 +14,10 @@ mod go_toolchain_tier1 {
             let plugin = sandbox.create_toolchain("go").await;
 
             let output = plugin
-                .register_toolchain(RegisterToolchainInput { id: Id::raw("go") })
+                .register_toolchain(RegisterToolchainInput {
+                    id: Id::raw("go"),
+                    ..Default::default()
+                })
                 .await;
 
             assert!(output.vendor_dir_name.is_none());

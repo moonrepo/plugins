@@ -496,6 +496,8 @@ pub fn parse_manifest(
                 Publish::Registry(list) => !list.is_empty(),
             };
         }
+
+        output.name = Some(package.name.clone());
     }
 
     // Dependencies that members inherit with `workspace = true`, which aren't

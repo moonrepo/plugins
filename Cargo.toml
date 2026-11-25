@@ -8,7 +8,7 @@ extism-pdk = { version = "1.4.1" }
 indexmap = "2.14.2"
 regex = { version = "1.13.1", default-features = false, features = ["std"] }
 rustc-hash = "2.1.2"
-schematic = { version = "0.21.2", default-features = false, features = [
+schematic = { version = "0.21.3", default-features = false, features = [
     "schema",
 ] }
 serde = { version = "1.0.228", features = ["derive"] }
@@ -42,9 +42,9 @@ moon_project = { path = "../../moon/crates/project" }
 moon_target = { path = "../../moon/crates/target" }
 
 # proto
-proto_pdk = { version = "0.37.2" }
-proto_pdk_api = { version = "0.36.2" }
-proto_pdk_test_utils = { version = "0.52.2" }
+proto_pdk = { version = "0.37.3" }
+proto_pdk_api = { version = "0.36.3" }
+proto_pdk_test_utils = { version = "0.52.3" }
 # proto_pdk = { path = "../../proto/crates/pdk" }
 # proto_pdk_api = { path = "../../proto/crates/pdk-api" }
 # proto_pdk_test_utils = { path = "../../proto/crates/pdk-test-utils" }

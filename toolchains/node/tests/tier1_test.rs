@@ -13,6 +13,7 @@ mod node_toolchain_tier1 {
         let output = plugin
             .register_toolchain(RegisterToolchainInput {
                 id: Id::raw("node"),
+                ..Default::default()
             })
             .await;
 
