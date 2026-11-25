@@ -40,7 +40,8 @@ mod python_toolchain_tier2 {
                     expected
                         .into_iter()
                         .map(|id| ToolchainRequirement {
-                            id: id.into(),
+                            id: Id::raw(id),
+                            install_dependencies: Some(RequirementPhase::After),
                             setup_toolchain: Some(RequirementPhase::After),
                             setup_environment: Some(RequirementPhase::After),
                         })

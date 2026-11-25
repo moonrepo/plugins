@@ -1,7 +1,9 @@
 use crate::config::RubyToolchainConfig;
 use extism_pdk::*;
 use moon_config::LanguageType;
-use moon_pdk::{exec, get_toolchain_config, parse_toolchain_config, parse_toolchain_config_schema};
+use moon_pdk::{
+    exec, parse_extension_config_schema, parse_toolchain_config, parse_toolchain_config_schema,
+};
 use moon_pdk_api::*;
 use ruby_tool::parse_ruby_version_file;
 use schematic::SchemaBuilder;
@@ -10,10 +12,11 @@ use toolchain_common::enable_tracing;
 
 #[plugin_fn]
 pub fn register_toolchain(
-    Json(_): Json<RegisterToolchainInput>,
+    Json(input): Json<RegisterToolchainInput>,
 ) -> FnResult<Json<RegisterToolchainOutput>> {
     enable_tracing();
-    let config = get_toolchain_config::<RubyToolchainConfig>()?;
+
+    let config = parse_extension_config_schema::<RubyToolchainConfig>(input.toolchain_config)?;
 
     Ok(Json(RegisterToolchainOutput {
         name: "Ruby".into(),

@@ -218,7 +218,8 @@ pub fn define_requirements(
         output.requires = ids
             .into_iter()
             .map(|id| ToolchainRequirement {
-                id,
+                id: Id::raw(id),
+                install_dependencies: Some(RequirementPhase::After),
                 setup_toolchain: Some(RequirementPhase::After),
                 setup_environment: Some(RequirementPhase::After),
             })
@@ -861,6 +862,8 @@ pub fn parse_manifest(
     output.publishable = manifest.version.is_some()
         && (manifest.main.is_some() || manifest.module.is_some() || manifest.exports.is_some())
         && manifest.workspaces.is_none();
+
+    output.name = manifest.name.clone();
 
     Ok(Json(output))
 }

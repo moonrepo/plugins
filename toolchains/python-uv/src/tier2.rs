@@ -10,9 +10,11 @@ pub fn define_requirements(
     Ok(Json(DefineRequirementsOutput {
         // Aligns with other package managers
         requires: vec![ToolchainRequirement {
-            id: "unstable_python".into(),
+            id: Id::raw("unstable_python"),
+            install_dependencies: Some(RequirementPhase::Before),
             setup_toolchain: Some(RequirementPhase::Before),
             setup_environment: Some(RequirementPhase::Before),
         }],
+        inherits_root_from: Some(Id::raw("unstable_python")),
     }))
 }
