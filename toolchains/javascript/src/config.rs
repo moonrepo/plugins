@@ -1,5 +1,5 @@
 use moon_common::Id;
-use moon_pdk_api::{MatchesVersion, Requirement, UnresolvedVersionSpec, Version, config_struct};
+use moon_pdk_api::config_struct;
 use nodejs_package_json::VersionProtocol;
 use rustc_hash::FxHashMap;
 use schematic::{Config, ConfigEnum, derive_enum};
@@ -26,11 +26,6 @@ impl JavaScriptPackageManager {
             Self::Nub => Id::raw("nub"),
             _ => Id::raw("node"),
         }
-    }
-
-    /// Installs dependencies for the Node.js ecosystem.
-    pub fn is_for_node(&self) -> bool {
-        matches!(self, Self::Npm | Self::Nub | Self::Pnpm | Self::Yarn)
     }
 
     /// Runs as a standalone binary and does not require the
@@ -138,41 +133,5 @@ config_struct!(
         pub sync_project_workspace_dependencies: bool,
     }
 );
-
-// This config represents shared package manager configuration that
-// is loaded from external toolchains, primarily `node_depman_toolchain`.
-config_struct!(
-    #[derive(Default)]
-    pub struct SharedPackageManagerConfig {
-        pub install_args: Vec<String>,
-        pub version: Option<UnresolvedVersionSpec>,
-    }
-);
-
-impl SharedPackageManagerConfig {
-    pub fn version_satisfies(&self, req: &str) -> bool {
-        let Some(spec) = &self.version else {
-            return false;
-        };
-
-        let req = Requirement::parse(req).unwrap();
-
-        match spec {
-            UnresolvedVersionSpec::Canary => true,
-            UnresolvedVersionSpec::Requirement(value) => {
-                let mut version = Version::new(
-                    value.major.unwrap_or(0),
-                    value.minor.unwrap_or(0),
-                    value.patch.unwrap_or(0),
-                );
-                version.prerelease = value.prerelease.clone();
-
-                req.matches(&version)
-            }
-            UnresolvedVersionSpec::Version(version) => req.matches(version),
-            _ => false,
-        }
-    }
-}
 
 pub type CatalogsMap = FxHashMap<String, FxHashMap<String, VersionProtocol>>;

@@ -20,13 +20,14 @@ crate-type = ["cdylib"]
 [dependencies]
 toolchain_common = { path = "../../crates/toolchain-common" }
 node_depman_tool = { path = "../../tools/node-depman", default-features = false }
+lang_javascript_common = { path = "../../crates/lang-javascript-common" }
 extism-pdk = { workspace = true, optional = true }
 moon_config = { workspace = true }
 moon_pdk = { workspace = true, features = ["schematic"], optional = true }
 moon_pdk_api = { workspace = true }
 schematic = { workspace = true }
 serde = { workspace = true }
-starbase_utils = { workspace = true }
+starbase_utils = { workspace = true, features = ["json"] }
 
 # TEMP until moon is on proto 0.59
 proto_pdk_api = { workspace = true }

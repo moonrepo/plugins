@@ -8,11 +8,9 @@ config_struct!(
     pub struct PipToolchainConfig {
         /// List of arguments to append to `pip install` commands, and to
         /// `uv pip install` commands when the package manager is `uv-pip`.
-        /// These arguments are inherited by the Python toolchain.
         pub install_args: Vec<String>,
 
         /// List of arguments to append to `python venv` commands.
-        /// These arguments are inherited by the Python toolchain.
         pub venv_args: Vec<String>,
 
         /// Unused. The venv uses the pip that ships with Python.

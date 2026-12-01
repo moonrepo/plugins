@@ -8,7 +8,6 @@ config_struct!(
     #[derive(Config)]
     pub struct NpmToolchainConfig {
         /// List of arguments to append to `npm install` commands.
-        /// These arguments are inherited by the JavaScript toolchain.
         pub install_args: Vec<String>,
 
         /// Configured version to download and install.
@@ -22,7 +21,6 @@ config_struct!(
     #[derive(Config)]
     pub struct NubToolchainConfig {
         /// List of arguments to append to `nub install` commands.
-        /// These arguments are inherited by the JavaScript toolchain.
         pub install_args: Vec<String>,
 
         /// Configured version to download and install.
@@ -36,7 +34,6 @@ config_struct!(
     #[derive(Config)]
     pub struct PnpmToolchainConfig {
         /// List of arguments to append to `pnpm install` commands.
-        /// These arguments are inherited by the JavaScript toolchain.
         pub install_args: Vec<String>,
 
         /// Configured version to download and install.
@@ -50,7 +47,6 @@ config_struct!(
     #[derive(Config)]
     pub struct YarnToolchainConfig {
         /// List of arguments to append to `yarn install` commands.
-        /// These arguments are inherited by the JavaScript toolchain.
         pub install_args: Vec<String>,
 
         /// List of plugins to automatically install for Yarn v2 and above.

@@ -1,20 +1,13 @@
 use crate::config::*;
 use crate::managers::*;
 use crate::pyproject_toml::{PyProjectToml, normalize_distribution_name, normalize_path};
-use crate::venv::{
-    is_venv_version_compatible, parse_pip_dist_info_version, parse_pyvenv_cfg_version,
-    pip_supports_dependency_groups, to_uv_python_request,
-};
+use crate::venv::to_uv_python_request;
 use extism_pdk::*;
-use moon_config::{DependencyScope, UnresolvedVersionSpec, Version};
+use moon_config::DependencyScope;
 use moon_pdk::VirtualPathExt;
-use moon_pdk::{
-    get_host_env_var, get_host_environment, load_project_toolchain_config, load_toolchain_config,
-    locate_root, locate_root_many_with_check, parse_toolchain_config_schema,
-};
+use moon_pdk::{locate_root, locate_root_many_with_check, parse_toolchain_config_schema};
 use moon_pdk_api::*;
 use pep508_rs::{Requirement, VersionOrUrl};
-use starbase_utils::fs;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -26,18 +19,21 @@ pub fn define_requirements(
 ) -> FnResult<Json<DefineRequirementsOutput>> {
     let config = parse_toolchain_config_schema::<PythonToolchainConfig>(input.toolchain_config)?;
 
-    // Package managers must be set up after Python
+    // Package managers must be set up after Python. Python has no install or
+    // environment of its own, as the package manager creates the venv and installs
+    // dependencies, so they're linked through its fall-throughs, which only
+    // include the requirements that run before
     let require_after = |id: String| ToolchainRequirement {
         id: Id::raw(id),
-        install_dependencies: Some(RequirementPhase::After),
+        install_dependencies: Some(RequirementPhase::Before),
         setup_toolchain: Some(RequirementPhase::After),
-        setup_environment: Some(RequirementPhase::After),
+        setup_environment: Some(RequirementPhase::Before),
     };
 
     Ok(Json(DefineRequirementsOutput {
         requires: match config.package_manager {
-            // `uv pip` installs with the pip toolchain's args,
-            // and creates the venv with the uv toolchain's
+            // `uv pip` installs and creates the venv with the uv toolchain,
+            // which installs with the pip toolchain's args
             Some(PythonPackageManager::UvPip) => {
                 vec![
                     require_after("unstable_uv".into()),
@@ -425,244 +421,6 @@ fn locate_roots(
 }
 
 #[plugin_fn]
-pub fn install_dependencies(
-    Json(input): Json<InstallDependenciesInput>,
-) -> FnResult<Json<InstallDependenciesOutput>> {
-    let config = parse_toolchain_config_schema::<PythonToolchainConfig>(input.toolchain_config)?;
-    let mut output = InstallDependenciesOutput::default();
-
-    let Some(package_manager) = config.package_manager else {
-        return Ok(Json(output));
-    };
-
-    // `uv pip` installs with the pip toolchain's args (D1)
-    let package_manager_id = match package_manager {
-        PythonPackageManager::Pip | PythonPackageManager::UvPip => "pip",
-        PythonPackageManager::Poetry => "poetry",
-        PythonPackageManager::Uv => "uv",
-    };
-
-    let package_manager_config: SharedPackageManagerConfig = match &input.project {
-        Some(project) => load_project_toolchain_config(&project.id, package_manager_id)?,
-        None => load_toolchain_config(package_manager_id)?,
-    };
-
-    let mut command = match package_manager {
-        PythonPackageManager::Pip | PythonPackageManager::UvPip => {
-            let mut cmd = if package_manager == PythonPackageManager::Pip {
-                ExecCommandInput::new("python", ["-m", "pip", "install"])
-            } else {
-                ExecCommandInput::new("uv", ["pip", "install"])
-            };
-
-            if !append_pip_install_sources(
-                &input.root,
-                package_manager,
-                input.production,
-                &input.root.join(&config.venv_name),
-                &mut cmd.args,
-            )? {
-                return Ok(Json(output));
-            }
-
-            cmd
-        }
-        PythonPackageManager::Poetry => {
-            // Unlike `install`, `sync` removes the packages it excludes
-            if input.production {
-                if is_poetry_v1(package_manager_config.version.as_ref()) {
-                    ExecCommandInput::new("poetry", ["install", "--sync", "--only", "main"])
-                } else {
-                    ExecCommandInput::new("poetry", ["sync", "--only", "main"])
-                }
-            } else {
-                ExecCommandInput::new("poetry", ["install"])
-            }
-        }
-        PythonPackageManager::Uv => {
-            let mut cmd = ExecCommandInput::new("uv", ["sync"]);
-
-            if input.packages.is_empty() {
-                // A plain `uv sync` only syncs the root package, and uninstalls
-                // the other members, when the workspace root is a package itself
-                if !has_arg(&package_manager_config.install_args, "--all-packages")
-                    && !has_arg(&package_manager_config.install_args, "--package")
-                    && PyProjectToml::load(input.root.join("pyproject.toml"))?.is_uv_workspace()
-                {
-                    cmd.args.push("--all-packages".into());
-                }
-            } else {
-                for package_name in input.packages {
-                    cmd.args.push("--package".into());
-                    cmd.args.push(package_name);
-                }
-            }
-
-            // Every default group, not only `dev`
-            if input.production {
-                cmd.args.push("--no-default-groups".into());
-            }
-
-            // Fail on a stale lockfile in CI, instead of silently re-locking it (D3)
-            if get_host_environment()?.ci
-                && input.root.join("uv.lock").exists()
-                && !has_uv_lock_mode(&package_manager_config.install_args)?
-            {
-                cmd.args.push("--locked".into());
-            }
-
-            cmd
-        }
-    };
-
-    command.args.extend(package_manager_config.install_args);
-
-    if matches!(
-        package_manager,
-        PythonPackageManager::Uv | PythonPackageManager::UvPip
-    ) {
-        append_uv_fallback_args(&config, &mut command.args);
-    }
-
-    command.cwd = Some(input.root.clone());
-
-    output.install_command = Some(command.into());
-
-    Ok(Json(output))
-}
-
-/// Append what pip and `uv pip` install from: a lockfile or requirements file,
-/// or else the project in `pyproject.toml`. Returns false when there's nothing
-/// to install.
-fn append_pip_install_sources(
-    root: &VirtualPath,
-    package_manager: PythonPackageManager,
-    production: bool,
-    venv_dir: &VirtualPath,
-    args: &mut Vec<String>,
-) -> AnyResult<bool> {
-    let is_uv = package_manager == PythonPackageManager::UvPip;
-
-    // pip only reads `pylock.toml` experimentally, and fails on a local project in it
-    if is_uv && root.join("pylock.toml").exists() {
-        args.push("-r".into());
-        args.push("pylock.toml".into());
-    } else if root.join("requirements.txt").exists() {
-        args.push("-r".into());
-        args.push("requirements.txt".into());
-    } else if root.join("requirements.in").exists() {
-        args.push("-r".into());
-        args.push("requirements.in".into());
-    } else {
-        let manifest = PyProjectToml::load(root.join("pyproject.toml"))?;
-
-        if manifest.project.is_none() {
-            return Ok(false);
-        }
-
-        // Like uv, which installs `dev` by default
-        let with_dev_group = !production
-            && manifest.has_dependency_group("dev")
-            && (is_uv || venv_pip_supports_groups(venv_dir)?);
-
-        // Like uv, only install the project itself when it's built by a backend,
-        // as setuptools' discovery fails for flat layouts without one
-        if manifest.has_build_system() || manifest.has_dynamic_dependencies() {
-            args.push("-e".into());
-            args.push(".".into());
-        } else {
-            let deps = manifest.get_dependencies();
-
-            if deps.is_empty() && !with_dev_group {
-                return Ok(false);
-            }
-
-            // pip can't install only the dependencies of a project
-            if is_uv {
-                args.push("-r".into());
-                args.push("pyproject.toml".into());
-            } else {
-                args.extend(deps.into_iter().map(|req| req.to_string()));
-            }
-        }
-
-        if with_dev_group {
-            args.push("--group".into());
-            args.push("dev".into());
-        }
-    }
-
-    if root.join("constraints.txt").exists() {
-        args.push("-c".into());
-        args.push("constraints.txt".into());
-    }
-
-    Ok(true)
-}
-
-/// Whether the venv's pip supports `--group`, from the `pip-<version>.dist-info`
-/// in its `site-packages`. A venv gets the pip that ships with its Python, which
-/// can predate pip 25.1, and `setup_environment` creates it before the install.
-fn venv_pip_supports_groups(venv_dir: &VirtualPath) -> AnyResult<bool> {
-    // `Lib/site-packages` on Windows, and `lib/python3.X/site-packages` elsewhere
-    let mut site_packages_dirs = vec![venv_dir.join("Lib").join("site-packages").to_path_buf()];
-
-    for entry in fs::read_dir(venv_dir.join("lib"))? {
-        if entry.file_name().to_string_lossy().starts_with("python") {
-            site_packages_dirs.push(entry.path().join("site-packages"));
-        }
-    }
-
-    for dir in site_packages_dirs {
-        for entry in fs::read_dir(&dir)? {
-            if let Some(version) = parse_pip_dist_info_version(&entry.file_name().to_string_lossy())
-            {
-                if pip_supports_dependency_groups(&version) {
-                    return Ok(true);
-                }
-
-                debug!("Skipping the dev group, as pip {version} predates --group (pip 25.1)");
-
-                return Ok(false);
-            }
-        }
-    }
-
-    debug!("Skipping the dev group, as {venv_dir} has no pip");
-
-    Ok(false)
-}
-
-/// Whether uv already checks or skips the lockfile, as it rejects `--locked`
-/// twice, or with `--frozen`, including from `UV_LOCKED` and `UV_FROZEN`.
-fn has_uv_lock_mode(args: &[String]) -> AnyResult<bool> {
-    if has_arg(args, "--locked") || has_arg(args, "--frozen") {
-        return Ok(true);
-    }
-
-    // ADR-0004
-    for name in ["UV_LOCKED", "UV_FROZEN"] {
-        if get_host_env_var(name)?.is_some_and(|value| !value.is_empty()) {
-            return Ok(true);
-        }
-    }
-
-    Ok(false)
-}
-
-/// Poetry 1.x has no `sync` command. Without a version, assume Poetry 2.
-fn is_poetry_v1(version: Option<&UnresolvedVersionSpec>) -> bool {
-    match version {
-        Some(UnresolvedVersionSpec::Version(version)) => version.major == 1,
-        Some(UnresolvedVersionSpec::Requirement(req)) => {
-            // ADR-0005.1
-            req.major == Some(1) && !req.matches(&Version::parse("2.0.0").unwrap())
-        }
-        _ => false,
-    }
-}
-
-#[plugin_fn]
 pub fn parse_lock(Json(input): Json<ParseLockInput>) -> FnResult<Json<ParseLockOutput>> {
     let mut output = ParseLockOutput::default();
 
@@ -695,124 +453,4 @@ pub fn parse_manifest(
     };
 
     Ok(Json(output))
-}
-
-#[plugin_fn]
-pub fn setup_environment(
-    Json(input): Json<SetupEnvironmentInput>,
-) -> FnResult<Json<SetupEnvironmentOutput>> {
-    let config = parse_toolchain_config_schema::<PythonToolchainConfig>(input.toolchain_config)?;
-    let mut output = SetupEnvironmentOutput::default();
-
-    let Some(package_manager) = config.package_manager else {
-        return Ok(Json(output));
-    };
-
-    let (mut command, package_manager_id) = match package_manager {
-        PythonPackageManager::Pip => (
-            ExecCommandInput::new("python", ["-m", "venv", &config.venv_name]),
-            "pip",
-        ),
-        PythonPackageManager::Poetry => (
-            ExecCommandInput::new("python", ["-m", "venv", &config.venv_name]),
-            "poetry",
-        ),
-        PythonPackageManager::Uv | PythonPackageManager::UvPip => (
-            ExecCommandInput::new("uv", ["venv", &config.venv_name]),
-            "uv",
-        ),
-    };
-
-    let package_manager_config: SharedPackageManagerConfig = match &input.project {
-        Some(project) => load_project_toolchain_config(&project.id, package_manager_id)?,
-        None => load_toolchain_config(package_manager_id)?,
-    };
-
-    command.args.extend(package_manager_config.venv_args);
-
-    if matches!(
-        package_manager,
-        PythonPackageManager::Uv | PythonPackageManager::UvPip
-    ) {
-        append_uv_fallback_args(&config, &mut command.args);
-    }
-
-    let venv_dir = input.root.join(&config.venv_name);
-
-    if venv_dir.exists() {
-        // When the configured Python changed, recreate the venv with it. Deleting it
-        // also takes the old venv's Python off PATH, which would otherwise run the
-        // create command, and recreate the venv on the old version.
-        if is_venv_stale(&venv_dir, config.version.as_ref()) {
-            fs::remove_dir_all(&venv_dir)?;
-        }
-        // If `--clear` is not passed (the same for all managers), then we
-        // can just avoid the overhead of initializing the venv again
-        else if !has_arg(&command.args, "--clear") {
-            return Ok(Json(output));
-        }
-    }
-
-    command.cwd = Some(input.root.clone());
-
-    output.commands.push(command.into());
-
-    Ok(Json(output))
-}
-
-/// Whether the venv was created with a Python that doesn't match `version`.
-fn is_venv_stale(venv_dir: &VirtualPath, version: Option<&UnresolvedVersionSpec>) -> bool {
-    let Some(version) = version else {
-        return false;
-    };
-
-    let cfg_path = venv_dir.join("pyvenv.cfg");
-
-    let Some(venv_version) = fs::read_file(&cfg_path)
-        .ok()
-        .and_then(|content| parse_pyvenv_cfg_version(&content))
-    else {
-        return false;
-    };
-
-    if is_venv_version_compatible(&venv_version, version) {
-        return false;
-    }
-
-    debug!("Recreating {venv_dir}, as its Python {venv_version} doesn't match {version}");
-
-    true
-}
-
-/// Whether the args include a flag, as `--flag` or `--flag=value`.
-fn has_arg(args: &[String], name: &str) -> bool {
-    args.iter().any(|arg| {
-        arg == name
-            || arg
-                .strip_prefix(name)
-                .is_some_and(|rest| rest.starts_with('='))
-    })
-}
-
-/// Append the args that keep uv on moon's Python, after the configured ones.
-/// uv rejects some flags when they're repeated, or combined with others.
-fn append_uv_fallback_args(config: &PythonToolchainConfig, args: &mut Vec<String>) {
-    let mut fallback_args = vec![];
-
-    // The user opted into uv's own Python
-    let uses_uv_python = has_arg(args, "--managed-python") || has_arg(args, "--python-preference");
-
-    if config.version.is_some() && !uses_uv_python {
-        for arg in ["--no-managed-python", "--no-python-downloads"] {
-            if !has_arg(args, arg) {
-                fallback_args.push(arg.to_owned());
-            }
-        }
-    }
-
-    if !has_arg(args, "--no-progress") {
-        fallback_args.push("--no-progress".into());
-    }
-
-    args.extend(fallback_args);
 }

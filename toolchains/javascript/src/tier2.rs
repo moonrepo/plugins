@@ -3,12 +3,10 @@ use crate::infer_tasks::TasksInferrer;
 use crate::lockfiles::*;
 use crate::package_json::PackageJson;
 use extism_pdk::*;
+use lang_javascript_common::{NUB_LOCK_NAMES, SharedPackageManagerConfig, version_satisfies};
 use moon_common::path::paths_are_equal;
 use moon_config::DependencyScope;
-use moon_pdk::{
-    VirtualPathExt, get_host_environment, load_project_toolchain_config, load_toolchain_config,
-    parse_toolchain_config_schema,
-};
+use moon_pdk::{VirtualPathExt, load_toolchain_config, parse_toolchain_config_schema};
 use moon_pdk_api::*;
 use nodejs_package_json::{VersionProtocol, WorkspaceProtocol};
 use rustc_hash::FxHashMap;
@@ -215,31 +213,22 @@ pub fn define_requirements(
 
         ids.push(package_manager.to_string());
 
+        // JavaScript doesn't setup a toolchain or environment, nor install
+        // dependencies, as the package manager does, so they're linked through
+        // its fall-throughs, which only include the requirements that run before
         output.requires = ids
             .into_iter()
             .map(|id| ToolchainRequirement {
                 id: Id::raw(id),
-                install_dependencies: Some(RequirementPhase::After),
-                setup_toolchain: Some(RequirementPhase::After),
-                setup_environment: Some(RequirementPhase::After),
+                install_dependencies: Some(RequirementPhase::Before),
+                setup_toolchain: Some(RequirementPhase::Before),
+                setup_environment: Some(RequirementPhase::Before),
             })
             .collect();
     }
 
     Ok(Json(output))
 }
-
-// Nub natively uses `nub.lock`, but respects the lockfiles of other
-// package managers (for both resolution and layout), so treat them
-// all as valid dependency roots for migration
-const NUB_LOCK_NAMES: &[&str] = &[
-    "nub.lock",
-    "package-lock.json",
-    "npm-shrinkwrap.json",
-    "pnpm-lock.yaml",
-    "yarn.lock",
-    "bun.lock",
-];
 
 fn get_var_key(prefix: &str, root: &VirtualPath) -> String {
     format!("{prefix}:{}", root.to_string().trim_end_matches('/'))
@@ -379,7 +368,7 @@ fn locate_roots(
         JavaScriptPackageManager::Deno => {
             // Deno v2.9 can seed deno.lock from existing Node package manager
             // lockfiles, so treat them as valid dependency roots for migration
-            if package_manager_config.version_satisfies(">=2.9.0") {
+            if version_satisfies(package_manager_config.version.as_ref(), ">=2.9.0") {
                 vec![
                     "deno.lock",
                     "package-lock.json",
@@ -434,275 +423,6 @@ fn locate_roots(
     }
 
     Ok(roots)
-}
-
-#[plugin_fn]
-pub fn install_dependencies(
-    Json(input): Json<InstallDependenciesInput>,
-) -> FnResult<Json<InstallDependenciesOutput>> {
-    let config =
-        parse_toolchain_config_schema::<JavaScriptToolchainConfig>(input.toolchain_config)?;
-    let mut output = InstallDependenciesOutput::default();
-
-    let Some(package_manager) = config.package_manager else {
-        return Ok(Json(output));
-    };
-
-    let env = get_host_environment()?;
-    let mut inherit_install_args = true;
-
-    let package_manager_config: SharedPackageManagerConfig = match &input.project {
-        Some(project) => load_project_toolchain_config(&project.id, package_manager.to_string())?,
-        None => load_toolchain_config(package_manager.to_string())?,
-    };
-
-    // Install
-    let mut command = match package_manager {
-        JavaScriptPackageManager::Bun => {
-            // Unlike other package managers, bun does not enable frozen
-            // lockfiles in CI automatically. `bun ci` (an alias for
-            // `bun install --frozen-lockfile`) was introduced in v1.2.20,
-            // while `--production` implies frozen already.
-            let use_ci = env.ci
-                && !input.production
-                && input.root.join("bun.lock").exists()
-                && package_manager_config.version_satisfies(">=1.2.20");
-
-            let mut cmd = if use_ci {
-                ExecCommandInput::new("bun", ["ci"])
-            } else {
-                ExecCommandInput::new("bun", ["install"])
-            };
-
-            if input.production {
-                cmd.args.push("--production".into());
-            }
-
-            for package_name in input.packages {
-                cmd.args.push("--filter".into());
-
-                // Dependency relation patterns were introduced in v1.4,
-                // and are required to also install workspace dependencies
-                // https://bun.com/docs/pm/filter
-                cmd.args
-                    .push(if package_manager_config.version_satisfies(">=1.4.0") {
-                        format!("{package_name}...")
-                    } else {
-                        package_name
-                    });
-            }
-
-            cmd
-        }
-        JavaScriptPackageManager::Deno => {
-            let is_v280 = package_manager_config.version_satisfies(">=2.8.0");
-
-            // `deno ci` was introduced in v2.8: errors if `deno.lock`
-            // is missing, removes `node_modules`, runs install --frozen.
-            // https://deno.com/blog/v2.8
-            let use_ci = env.ci && input.root.join("deno.lock").exists() && is_v280;
-
-            let mut cmd = if use_ci {
-                ExecCommandInput::new("deno", ["ci"])
-            } else {
-                ExecCommandInput::new("deno", ["install"])
-            };
-
-            // `--prod` was introduced in v2.8 to skip dev dependencies
-            // and type packages for production deployments.
-            if input.production && !use_ci && is_v280 {
-                cmd.args.push("--prod".into());
-            }
-
-            // for package_name in input.packages {
-            //     cmd.args.push("--filter".into());
-            //     cmd.args.push(package_name);
-            // }
-
-            cmd
-        }
-        JavaScriptPackageManager::Npm => {
-            let mut cmd = ExecCommandInput::new(
-                "npm",
-                if env.ci
-                    && (input.root.join("package-lock.json").exists()
-                        || input.root.join("npm-shrinkwrap.json").exists())
-                {
-                    ["ci"]
-                } else {
-                    ["install"]
-                },
-            );
-
-            if input.production {
-                cmd.args.push("--production".into());
-            }
-
-            for package_name in input.packages {
-                cmd.args.push("--workspace".into());
-                cmd.args.push(package_name);
-            }
-
-            cmd
-        }
-        JavaScriptPackageManager::Nub => {
-            // `nub ci` installs strictly from the lockfile, but has no
-            // `--prod` flag, so fall back to `nub install` for production
-            // installs, which is frozen by default in CI anyways
-            let use_ci = env.ci
-                && !input.production
-                && NUB_LOCK_NAMES
-                    .iter()
-                    .any(|name| input.root.join(name).exists());
-
-            let mut cmd = if use_ci {
-                ExecCommandInput::new("nub", ["ci"])
-            } else {
-                ExecCommandInput::new("nub", ["install"])
-            };
-
-            if input.production {
-                cmd.args.push("--prod".into());
-            }
-
-            for package_name in input.packages {
-                cmd.args.push(if input.production {
-                    "--filter-prod".into()
-                } else {
-                    "--filter".into()
-                });
-
-                // https://nubjs.com/docs/install#nub-install
-                cmd.args.push(format!("{package_name}..."));
-            }
-
-            cmd
-        }
-        JavaScriptPackageManager::Pnpm => {
-            let mut cmd = ExecCommandInput::new("pnpm", ["install"]);
-
-            if input.production {
-                cmd.args.push("--prod".into());
-            }
-
-            for package_name in input.packages {
-                cmd.args.push(if input.production {
-                    "--filter-prod".into()
-                } else {
-                    "--filter".into()
-                });
-
-                // https://pnpm.io/filtering#--filter-package_name-1
-                cmd.args.push(format!("{package_name}..."));
-            }
-
-            cmd
-        }
-        JavaScriptPackageManager::Yarn => {
-            let mut cmd = ExecCommandInput::new("yarn", ["install"]);
-
-            if !input.packages.is_empty() && package_manager_config.version_satisfies(">=2.0.0") {
-                cmd = ExecCommandInput::new("yarn", ["workspaces", "focus"]);
-                cmd.args.extend(input.packages);
-
-                inherit_install_args = false;
-            };
-
-            if input.production {
-                cmd.args.push("--production".into());
-            }
-
-            cmd
-        }
-    };
-
-    if inherit_install_args {
-        command
-            .args
-            .extend(package_manager_config.install_args.clone());
-    }
-
-    command.cwd = Some(input.root.clone());
-
-    output.install_command = Some(command.into());
-
-    // Dedupe
-    if config.dedupe_on_lockfile_change {
-        match package_manager {
-            JavaScriptPackageManager::Bun => {
-                // `bun dedupe` was introduced in v1.4
-                if package_manager_config.version_satisfies(">=1.4.0") {
-                    output.dedupe_command = Some(
-                        ExecCommandInput::new("bun", ["dedupe"])
-                            .cwd(input.root)
-                            .into(),
-                    );
-                }
-            }
-            JavaScriptPackageManager::Deno => {
-                // N/A
-            }
-            JavaScriptPackageManager::Npm => {
-                output.dedupe_command = Some(
-                    ExecCommandInput::new("npm", ["dedupe"])
-                        .cwd(input.root)
-                        .into(),
-                );
-            }
-            JavaScriptPackageManager::Nub => {
-                output.dedupe_command = Some(
-                    ExecCommandInput::new("nub", ["dedupe"])
-                        .cwd(input.root)
-                        .into(),
-                );
-            }
-            JavaScriptPackageManager::Pnpm => {
-                output.dedupe_command =
-                    Some(if package_manager_config.version_satisfies("<7.26.0") {
-                        ExecCommandInput::new(
-                            "npx",
-                            [
-                                "--quiet",
-                                "--package",
-                                "pnpm-deduplicate",
-                                "--",
-                                "pnpm-deduplicate",
-                            ],
-                        )
-                        .cwd(input.root)
-                        .into()
-                    } else {
-                        ExecCommandInput::new("pnpm", ["dedupe"])
-                            .cwd(input.root)
-                            .into()
-                    });
-            }
-            JavaScriptPackageManager::Yarn => {
-                output.dedupe_command =
-                    Some(if package_manager_config.version_satisfies("<2.0.0") {
-                        ExecCommandInput::new(
-                            "npx",
-                            [
-                                "--quiet",
-                                "--package",
-                                "yarn-deduplicate",
-                                "--",
-                                "yarn-deduplicate",
-                                "yarn.lock",
-                            ],
-                        )
-                        .cwd(input.root)
-                        .into()
-                    } else {
-                        ExecCommandInput::new("yarn", ["dedupe"])
-                            .cwd(input.root)
-                            .into()
-                    });
-            }
-        };
-    }
-
-    Ok(Json(output))
 }
 
 #[plugin_fn]
@@ -864,49 +584,6 @@ pub fn parse_manifest(
         && manifest.workspaces.is_none();
 
     output.name = manifest.name.clone();
-
-    Ok(Json(output))
-}
-
-#[plugin_fn]
-pub fn setup_environment(
-    Json(input): Json<SetupEnvironmentInput>,
-) -> FnResult<Json<SetupEnvironmentOutput>> {
-    let config =
-        parse_toolchain_config_schema::<JavaScriptToolchainConfig>(input.toolchain_config)?;
-    let mut output = SetupEnvironmentOutput::default();
-
-    // Sync `packageManager` field
-    if config.sync_package_manager_field
-        && let Some(package_manager) = config.package_manager
-        && package_manager.is_for_node()
-    {
-        let package_manager_config: SharedPackageManagerConfig = match &input.project {
-            Some(project) => {
-                load_project_toolchain_config(&project.id, package_manager.to_string())?
-            }
-            None => load_toolchain_config(package_manager.to_string())?,
-        };
-
-        let package_path = input.root.join("package.json");
-
-        if package_path.exists()
-            && let Some(version) = package_manager_config.version
-            && matches!(version, UnresolvedVersionSpec::Version(_))
-        {
-            let (op, file) = Operation::track("sync-package-manager", || {
-                let mut package = PackageJson::load(package_path)?;
-                package.set_package_manager(format!("{package_manager}@{version}"))?;
-                package.save()
-            })?;
-
-            output.operations.push(op);
-
-            if let Some(file) = file {
-                output.changed_files.push(file);
-            }
-        }
-    }
 
     Ok(Json(output))
 }

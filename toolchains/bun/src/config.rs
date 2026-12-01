@@ -13,7 +13,6 @@ config_struct!(
         pub execute_args: Vec<String>,
 
         /// List of arguments to append to `bun install` commands.
-        /// These arguments are inherited by the JavaScript toolchain.
         pub install_args: Vec<String>,
 
         /// Configured version to download and install.

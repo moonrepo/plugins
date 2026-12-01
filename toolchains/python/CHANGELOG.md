@@ -4,6 +4,10 @@
 
 #### 💥 Breaking
 
+- Removed `install_dependencies` and `setup_environment`, as the pip, Poetry and uv toolchains now
+  create the venv and install dependencies themselves, in the dependencies root that this toolchain
+  locates, with uv also handling `uv-pip`. They still read `packageManager`, `venvName` and
+  `version` from this toolchain. Requires moon v3.
 - `uv sync` at a uv workspace root now passes `--all-packages`. A plain `uv sync` at a root with its
   own `[project]` only synced the root package, and uninstalled the other members.
 - A venv is now recreated when its Python doesn't match `version`, so a version bump takes effect.

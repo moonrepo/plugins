@@ -7,11 +7,9 @@ config_struct!(
     #[derive(Config)]
     pub struct PoetryToolchainConfig {
         /// List of arguments to append to `poetry install` commands.
-        /// These arguments are inherited by the Python toolchain.
         pub install_args: Vec<String>,
 
         /// List of arguments to append to `python venv` commands.
-        /// These arguments are inherited by the Python toolchain.
         pub venv_args: Vec<String>,
 
         /// Configured version to download and install.

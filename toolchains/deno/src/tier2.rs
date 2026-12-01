@@ -1,16 +1,27 @@
-// Note: Most tier 2 is implemented in the JavaScript toolchain!
+// Note: The dependencies root is located by the JavaScript toolchain!
 
 use crate::config::DenoToolchainConfig;
 use crate::deno_json::DenoJson;
 use extism_pdk::*;
+use lang_javascript_common::{SharedJavaScriptConfig, version_satisfies};
 use moon_config::BinEntry;
 use moon_pdk::{
-    VirtualPathExt, get_host_env_var, get_host_environment, parse_toolchain_config,
-    parse_toolchain_config_schema,
+    VirtualPathExt, get_host_env_var, get_host_environment, load_project_toolchain_config,
+    load_toolchain_config, parse_toolchain_config, parse_toolchain_config_schema,
 };
 use moon_pdk_api::*;
 use std::path::PathBuf;
 use toolchain_common::append_bin_dir;
+
+#[plugin_fn]
+pub fn define_requirements(
+    Json(_): Json<DefineRequirementsInput>,
+) -> FnResult<Json<DefineRequirementsOutput>> {
+    Ok(Json(DefineRequirementsOutput {
+        inherits_root_from: Some(Id::raw("javascript")),
+        ..Default::default()
+    }))
+}
 
 fn gather_shared_paths(
     env: &HostEnvironment,
@@ -77,6 +88,50 @@ pub fn extend_task_script(
     let env = get_host_environment()?;
 
     gather_shared_paths(env, input.globals_dir.as_ref(), &mut output.paths)?;
+
+    Ok(Json(output))
+}
+
+#[plugin_fn]
+pub fn install_dependencies(
+    Json(input): Json<InstallDependenciesInput>,
+) -> FnResult<Json<InstallDependenciesOutput>> {
+    let js_config: SharedJavaScriptConfig = match &input.project {
+        Some(project) => load_project_toolchain_config(&project.id, "javascript")?,
+        None => load_toolchain_config("javascript")?,
+    };
+    let mut output = InstallDependenciesOutput::default();
+
+    if !js_config.is_package_manager("deno") {
+        return Ok(Json(output));
+    }
+
+    let config = parse_toolchain_config_schema::<DenoToolchainConfig>(input.toolchain_config)?;
+    let env = get_host_environment()?;
+    let is_v280 = version_satisfies(config.version.as_ref(), ">=2.8.0");
+
+    // `deno ci` was introduced in v2.8: errors if `deno.lock`
+    // is missing, removes `node_modules`, runs install --frozen.
+    // https://deno.com/blog/v2.8
+    let use_ci = env.ci && input.root.join("deno.lock").exists() && is_v280;
+
+    let mut command = if use_ci {
+        ExecCommandInput::new("deno", ["ci"])
+    } else {
+        ExecCommandInput::new("deno", ["install"])
+    };
+
+    // `--prod` was introduced in v2.8 to skip dev dependencies
+    // and type packages for production deployments.
+    if input.production && !use_ci && is_v280 {
+        command.args.push("--prod".into());
+    }
+
+    command.args.extend(config.install_args);
+    command.cwd = Some(input.root);
+
+    // Deno has nothing to dedupe with
+    output.install_command = Some(command.into());
 
     Ok(Json(output))
 }

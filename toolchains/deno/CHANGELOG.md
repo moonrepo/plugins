@@ -4,6 +4,8 @@
 
 #### 🚀 Updates
 
+- Dependencies are now installed by this toolchain instead of the JavaScript toolchain, when its
+  `packageManager` is `deno`, in the dependencies root that it locates. Requires moon v3.
 - Panics now report their message, instead of an `unreachable` WASM trap error.
 
 #### 🐞 Fixes

@@ -136,6 +136,261 @@ mod deno_toolchain_tier2 {
         }
     }
 
+    mod install_dependencies {
+        use super::*;
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn returns_nothing_if_pm_is_not_deno() {
+            // Not configured
+            let sandbox = create_empty_moon_sandbox();
+            let plugin = sandbox.create_toolchain("deno").await;
+
+            let output = plugin
+                .install_dependencies(InstallDependenciesInput {
+                    root: VirtualPath::new(sandbox.path()),
+                    toolchain_config: json!({}),
+                    ..Default::default()
+                })
+                .await;
+
+            assert!(output.install_command.is_none());
+            assert!(output.dedupe_command.is_none());
+
+            // Another package manager
+            let mut sandbox = create_empty_moon_sandbox();
+
+            sandbox
+                .host_funcs
+                .mock_load_toolchain_config(|_, _| json!({ "packageManager": "bun" }));
+
+            let plugin = sandbox.create_toolchain("deno").await;
+
+            let output = plugin
+                .install_dependencies(InstallDependenciesInput {
+                    root: VirtualPath::new(sandbox.path()),
+                    toolchain_config: json!({ "version": "2.8.0" }),
+                    ..Default::default()
+                })
+                .await;
+
+            assert!(output.install_command.is_none());
+            assert!(output.dedupe_command.is_none());
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn default_commands() {
+            let mut sandbox = create_empty_moon_sandbox();
+
+            sandbox.host_funcs.mock_load_toolchain_config(|_, _| {
+                json!({
+                    "packageManager": "deno",
+                    "dedupeOnLockfileChange": true
+                })
+            });
+
+            let plugin = sandbox.create_toolchain("deno").await;
+
+            let output = plugin
+                .install_dependencies(InstallDependenciesInput {
+                    root: VirtualPath::new(sandbox.path()),
+                    toolchain_config: json!({}),
+                    ..Default::default()
+                })
+                .await;
+
+            assert_eq!(
+                output.install_command.unwrap(),
+                ExecCommand::new(
+                    ExecCommandInput::new("deno", ["install"])
+                        .cwd(plugin.plugin.to_virtual_path(sandbox.path()))
+                )
+            );
+            assert!(output.dedupe_command.is_none());
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn focused_commands() {
+            let mut sandbox = create_empty_moon_sandbox();
+
+            sandbox.host_funcs.mock_load_toolchain_config(|_, _| {
+                json!({
+                    "packageManager": "deno",
+                    "dedupeOnLockfileChange": true
+                })
+            });
+
+            let plugin = sandbox.create_toolchain("deno").await;
+
+            let output = plugin
+                .install_dependencies(InstallDependenciesInput {
+                    root: VirtualPath::new(sandbox.path()),
+                    toolchain_config: json!({ "version": "2.8.0" }),
+                    packages: vec!["foo".into(), "@scope/bar".into()],
+                    production: true,
+                    ..Default::default()
+                })
+                .await;
+
+            // Does not support focusing; `--prod` available on v2.8+.
+            assert_eq!(
+                output.install_command.unwrap(),
+                ExecCommand::new(
+                    ExecCommandInput::new("deno", ["install", "--prod"])
+                        .cwd(plugin.plugin.to_virtual_path(sandbox.path()))
+                )
+            );
+            assert!(output.dedupe_command.is_none());
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn skips_prod_flag_on_older_versions() {
+            let mut sandbox = create_empty_moon_sandbox();
+
+            sandbox
+                .host_funcs
+                .mock_load_toolchain_config(|_, _| json!({ "packageManager": "deno" }));
+
+            let plugin = sandbox.create_toolchain("deno").await;
+
+            let output = plugin
+                .install_dependencies(InstallDependenciesInput {
+                    root: VirtualPath::new(sandbox.path()),
+                    toolchain_config: json!({ "version": "2.7.0" }),
+                    production: true,
+                    ..Default::default()
+                })
+                .await;
+
+            assert_eq!(
+                output.install_command.unwrap(),
+                ExecCommand::new(
+                    ExecCommandInput::new("deno", ["install"])
+                        .cwd(plugin.plugin.to_virtual_path(sandbox.path()))
+                )
+            );
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn switches_to_ci_in_ci() {
+            let mut sandbox = create_empty_moon_sandbox();
+
+            sandbox
+                .host_funcs
+                .mock_load_toolchain_config(|_, _| json!({ "packageManager": "deno" }));
+
+            let plugin = sandbox
+                .create_toolchain_with_config("deno", |cfg| {
+                    cfg.host_environment(HostEnvironment {
+                        ci: true,
+                        ..Default::default()
+                    });
+                })
+                .await;
+
+            // No lockfile — stays as `deno install`
+            let output = plugin
+                .install_dependencies(InstallDependenciesInput {
+                    root: VirtualPath::new(sandbox.path()),
+                    toolchain_config: json!({ "version": "2.8.0" }),
+                    ..Default::default()
+                })
+                .await;
+
+            assert_eq!(
+                output.install_command.unwrap(),
+                ExecCommand::new(
+                    ExecCommandInput::new("deno", ["install"])
+                        .cwd(plugin.plugin.to_virtual_path(sandbox.path()))
+                )
+            );
+
+            sandbox.create_file("deno.lock", "{}");
+
+            let output = plugin
+                .install_dependencies(InstallDependenciesInput {
+                    root: VirtualPath::new(sandbox.path()),
+                    toolchain_config: json!({ "version": "2.8.0" }),
+                    ..Default::default()
+                })
+                .await;
+
+            assert_eq!(
+                output.install_command.unwrap(),
+                ExecCommand::new(
+                    ExecCommandInput::new("deno", ["ci"])
+                        .cwd(plugin.plugin.to_virtual_path(sandbox.path()))
+                )
+            );
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn skips_ci_on_older_versions() {
+            let mut sandbox = create_empty_moon_sandbox();
+
+            sandbox
+                .host_funcs
+                .mock_load_toolchain_config(|_, _| json!({ "packageManager": "deno" }));
+
+            let plugin = sandbox
+                .create_toolchain_with_config("deno", |cfg| {
+                    cfg.host_environment(HostEnvironment {
+                        ci: true,
+                        ..Default::default()
+                    });
+                })
+                .await;
+
+            sandbox.create_file("deno.lock", "{}");
+
+            let output = plugin
+                .install_dependencies(InstallDependenciesInput {
+                    root: VirtualPath::new(sandbox.path()),
+                    toolchain_config: json!({ "version": "2.7.0" }),
+                    ..Default::default()
+                })
+                .await;
+
+            assert_eq!(
+                output.install_command.unwrap(),
+                ExecCommand::new(
+                    ExecCommandInput::new("deno", ["install"])
+                        .cwd(plugin.plugin.to_virtual_path(sandbox.path()))
+                )
+            );
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn inherits_args_from_deno_toolchain() {
+            let mut sandbox = create_empty_moon_sandbox();
+
+            sandbox.host_funcs.mock_load_toolchain_config(|_, _| {
+                json!({
+                    "packageManager": "deno",
+                    "dedupeOnLockfileChange": true
+                })
+            });
+
+            let plugin = sandbox.create_toolchain("deno").await;
+
+            let output = plugin
+                .install_dependencies(InstallDependenciesInput {
+                    root: VirtualPath::new(sandbox.path()),
+                    toolchain_config: json!({ "installArgs": ["-a", "b", "--c"] }),
+                    ..Default::default()
+                })
+                .await;
+
+            assert_eq!(
+                output.install_command.unwrap(),
+                ExecCommand::new(
+                    ExecCommandInput::new("deno", ["install", "-a", "b", "--c"])
+                        .cwd(plugin.plugin.to_virtual_path(sandbox.path()))
+                )
+            );
+            assert!(output.dedupe_command.is_none());
+        }
+    }
+
     mod parse_manifest {
         use super::*;
 

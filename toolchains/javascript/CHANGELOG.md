@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+#### 💥 Breaking
+
+- Removed `install_dependencies` and `setup_environment`, as the Bun, Deno and Node.js package
+  manager toolchains now install dependencies and sync the `packageManager` field themselves, in the
+  dependencies root that this toolchain locates. They still read `packageManager`,
+  `dedupeOnLockfileChange` and `syncPackageManagerField` from this toolchain. Requires moon v3.
+
 #### 🚀 Updates
 
 - Panics now report their message, instead of an `unreachable` WASM trap error.

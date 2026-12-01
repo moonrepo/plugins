@@ -31,15 +31,3 @@ config_struct!(
         pub version: Option<UnresolvedVersionSpec>,
     }
 );
-
-// This config represents shared package manager configuration that
-// is loaded from external toolchains.
-config_struct!(
-    #[derive(Default)]
-    pub struct SharedPackageManagerConfig {
-        #[serde(alias = "syncArgs")] // uv
-        pub install_args: Vec<String>,
-        pub venv_args: Vec<String>,
-        pub version: Option<UnresolvedVersionSpec>,
-    }
-);

@@ -4,6 +4,8 @@
 
 #### 🚀 Updates
 
+- The venv is now created, and dependencies installed, by this toolchain instead of the Python
+  toolchain, when its `packageManager` is `pip`. Requires moon v3.
 - `installArgs` now documents that it also applies to `uv pip install`, when the Python toolchain's
   `packageManager` is `uv-pip`.
 - Task commands that run `pip3` are now detected.

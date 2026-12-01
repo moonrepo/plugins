@@ -4,6 +4,8 @@
 
 #### 🚀 Updates
 
+- The venv is now created, and dependencies installed, by this toolchain instead of the Python
+  toolchain, when its `packageManager` is `poetry`. Requires moon v3.
 - Panics now report their message, instead of an `unreachable` WASM trap error.
 
 ## 0.1.3

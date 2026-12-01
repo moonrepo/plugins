@@ -4,6 +4,9 @@
 
 #### 🚀 Updates
 
+- The venv is now created, and dependencies installed, by this toolchain instead of the Python
+  toolchain, when its `packageManager` is `uv` or `uv-pip`. `uv-pip` still installs with the pip
+  toolchain's `installArgs`. Requires moon v3.
 - Task commands that run `uvx` are now detected.
 - Panics now report their message, instead of an `unreachable` WASM trap error.
 

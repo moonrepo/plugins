@@ -20,25 +20,7 @@ extern "ExtismHost" {
     fn host_log(input: Json<moon_pdk::HostLogInput>);
 }
 
-// Python distribution names are compared using the normalized form from PEP 503.
-pub fn normalize_distribution_name(name: &str) -> String {
-    let mut normalized = String::with_capacity(name.len());
-    let mut last_was_separator = false;
-
-    for ch in name.chars() {
-        if matches!(ch, '-' | '_' | '.') {
-            if !last_was_separator {
-                normalized.push('-');
-                last_was_separator = true;
-            }
-        } else {
-            normalized.push(ch.to_ascii_lowercase());
-            last_was_separator = false;
-        }
-    }
-
-    normalized
-}
+pub use lang_python_common::normalize_distribution_name;
 
 /// Resolve `.` and `..` in a path without touching the file system,
 /// as WASM can't canonicalize, so `/a/b` + `../c` becomes `/a/c`.
@@ -148,13 +130,6 @@ impl PyProjectToml {
             .collect()
     }
 
-    /// Whether `[dependency-groups]` defines a group, compared by normalized name.
-    pub fn has_dependency_group(&self, name: &str) -> bool {
-        self.dependency_groups
-            .keys()
-            .any(|key| normalize_distribution_name(key) == name)
-    }
-
     /// `[tool.uv].dev-dependencies`, the legacy form of the `dev` group.
     pub fn get_uv_dev_dependencies(&self) -> Vec<Requirement> {
         match self.get_tool_uv() {
@@ -216,19 +191,6 @@ impl PyProjectToml {
         (paths, globs)
     }
 
-    /// Whether the project is built by a backend, and so installed itself,
-    /// as uv decides it for `uv sync`.
-    pub fn has_build_system(&self) -> bool {
-        self.build_system.is_some()
-    }
-
-    /// Whether `[project].dependencies` is provided by the build backend.
-    pub fn has_dynamic_dependencies(&self) -> bool {
-        self.project
-            .as_ref()
-            .is_some_and(|project| project.dynamic.iter().any(|field| field == "dependencies"))
-    }
-
     // ADR-0008.5: Skip a requirement that can't be parsed, instead of failing the whole file
     fn parse_requirements(&self, values: &[String]) -> Vec<Requirement> {
         values
@@ -269,7 +231,6 @@ pub struct PyProjectTomlInner {
 #[serde(default, rename_all = "kebab-case")]
 pub struct Project {
     pub dependencies: Vec<String>,
-    pub dynamic: Vec<String>,
     // Read leniently, as they have several shapes
     pub license: Option<TomlValue>,
     pub license_files: Option<TomlValue>,
@@ -543,24 +504,6 @@ g = 1
             poetry.dependencies["g"],
             PoetryDependency::Unknown(_)
         ));
-    }
-
-    #[test]
-    fn detects_build_system_and_dynamic_dependencies() {
-        let manifest = parse(
-            r#"
-[build-system]
-requires = ["hatchling"]
-
-[project]
-name = "a"
-dynamic = ["dependencies"]
-"#,
-        );
-
-        assert!(manifest.has_build_system());
-        assert!(manifest.has_dynamic_dependencies());
-        assert!(!parse("[project]\nname = \"a\"\n").has_build_system());
     }
 
     #[test]
