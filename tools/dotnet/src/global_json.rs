@@ -1,5 +1,5 @@
 use crate::metadata::feature_band;
-use proto_pdk_api::{AnyResult, UnresolvedVersionSpec};
+use proto_pdk_api::{AnyResult, UnresolvedVersionSpec, anyhow};
 use serde::Deserialize;
 use starbase_utils::json;
 
@@ -23,8 +23,13 @@ pub struct SdkSection {
 /// A feature band is the hundreds component of the patch, so it needs two
 /// bounds rather than one (`>=8.0.404 && <8.0.500`). Across every mode
 /// `rollForward` only ever rolls forward, so the pinned patch has to survive
-/// into the spec. `latestPatch` is the SDK's default when `rollForward` is
-/// absent, and it is band-locked.
+/// into the spec. `patch` is the SDK's default when `rollForward` is absent,
+/// and it is band-locked.
+///
+/// The dotnet host ignores a file's SDK settings when its version isn't fully
+/// qualified, or its `rollForward` isn't one it knows, and uses the latest SDK
+/// instead (`sdk_resolver.cpp`). Those return an error, so the file pins
+/// nothing here either.
 ///
 /// `allowPrerelease` is not expressed. Ranges exclude pre-releases by semver
 /// convention and an explicitly pinned pre-release passes through as itself,
@@ -49,33 +54,50 @@ pub fn parse(content: &str) -> AnyResult<Option<UnresolvedVersionSpec>> {
         return Ok(None);
     }
 
-    let spec = match sdk.roll_forward.as_deref() {
+    if !UnresolvedVersionSpec::parse(version).is_ok_and(|spec| spec.is_fully_qualified()) {
+        return Err(anyhow!(
+            "sdk.version {version} isn't a fully qualified version"
+        ));
+    }
+
+    // The host matches modes case-insensitively.
+    let spec = match sdk
+        .roll_forward
+        .as_deref()
+        .map(str::to_ascii_lowercase)
+        .as_deref()
+    {
         // Exactly this SDK, nothing else.
         Some("disable") => version.to_owned(),
 
         // Roll across feature bands but stay within the major.minor. `~` keeps
         // the pinned patch as the lower bound, so this cannot select a band
         // below the pinned one.
-        Some("feature" | "latestFeature") => format!("~{version}"),
+        Some("feature" | "latestfeature") => format!("~{version}"),
 
         // Roll across minors but stay within the major, again never below the
         // pin.
-        Some("minor" | "latestMinor") => format!("^{version}"),
+        Some("minor" | "latestminor") => format!("^{version}"),
 
         // Anything at or above the pin.
-        Some("major" | "latestMajor") => format!(">={version}"),
+        Some("major" | "latestmajor") => format!(">={version}"),
 
-        // `patch`, `latestPatch`, an unknown value, or absent: the SDK's own
-        // default, which stays inside the pinned feature band. An unrecognised
-        // mode is treated as the default rather than rejected, since new modes
-        // are added over time.
-        _ => match band_upper_bound(version) {
+        // `patch`, `latestPatch`, or absent: the SDK's own default, which
+        // stays inside the pinned feature band.
+        None | Some("patch" | "latestpatch") => match band_upper_bound(version) {
             Some(upper) => format!(">={version} && <{upper}"),
             // Versions predating feature bands (a two-digit patch, as in
             // `2.1.14`) have no band to stay inside, so the major.minor is the
             // tightest honest bound.
             None => format!("~{version}"),
         },
+
+        Some(_) => {
+            return Err(anyhow!(
+                "sdk.rollForward {} isn't supported",
+                sdk.roll_forward.unwrap_or_default()
+            ));
+        }
     };
 
     Ok(Some(UnresolvedVersionSpec::parse(spec)?))
@@ -191,11 +213,26 @@ mod tests {
     }
 
     #[test]
-    fn unknown_roll_forward_falls_back_to_the_default() {
+    fn roll_forward_is_case_insensitive() {
         assert_eq!(
-            spec(r#"{"sdk": {"version": "8.0.404", "rollForward": "somethingNew"}}"#).as_deref(),
-            Some(">=8.0.404 && <8.0.500")
+            spec(r#"{"sdk": {"version": "8.0.404", "rollForward": "LatestFeature"}}"#).as_deref(),
+            Some("~8.0.404")
         );
+        assert_eq!(
+            spec(r#"{"sdk": {"version": "8.0.404", "rollForward": "DISABLE"}}"#).as_deref(),
+            Some("8.0.404")
+        );
+    }
+
+    #[test]
+    fn settings_the_host_ignores_pin_nothing() {
+        // The host ignores the whole `sdk` object for these, and uses the
+        // latest SDK.
+        assert!(
+            parse(r#"{"sdk": {"version": "8.0.404", "rollForward": "somethingNew"}}"#).is_err()
+        );
+        assert!(parse(r#"{"sdk": {"version": "8.0"}}"#).is_err());
+        assert!(parse(r#"{"sdk": {"version": "8.0.4xx"}}"#).is_err());
     }
 
     #[test]

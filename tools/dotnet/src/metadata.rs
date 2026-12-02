@@ -139,6 +139,11 @@ pub struct Release {
     /// (`["8.0.424", "8.0.130"]`), so this (not `sdk`) is the complete list.
     #[serde(default, deserialize_with = "null_as_default")]
     pub sdks: Vec<Sdk>,
+
+    /// The release's main SDK. Releases before 3.0 often list it only here,
+    /// with no `sdks` at all, which is 78 SDKs between 1.0 and 3.0.
+    #[serde(default)]
+    pub sdk: Option<Sdk>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -174,7 +179,14 @@ pub struct SdkFile {
 
 impl ChannelReleases {
     pub fn sdks(&self) -> impl Iterator<Item = &Sdk> {
-        self.releases.iter().flat_map(|release| &release.sdks)
+        self.releases.iter().flat_map(|release| {
+            let main = release
+                .sdk
+                .as_ref()
+                .filter(|main| !release.sdks.iter().any(|sdk| sdk.version == main.version));
+
+            release.sdks.iter().chain(main)
+        })
     }
 
     pub fn find_sdk(&self, version: &str) -> Option<&Sdk> {
@@ -290,6 +302,27 @@ mod tests {
 
         assert_eq!(index.channels[0].latest_sdk, "");
         assert_eq!(index.latest_sdk_for_alias("lts"), Some("10.0.401"));
+    }
+
+    #[test]
+    fn lists_sdks_only_found_in_a_releases_main_sdk() {
+        let releases: ChannelReleases = serde_json::from_str(
+            r#"{
+              "releases": [
+                {"sdk": {"version": "8.0.424"},
+                 "sdks": [{"version": "8.0.424"}, {"version": "8.0.130"}]},
+                {"sdk": {"version": "2.2.105"}, "sdks": null}
+              ]
+            }"#,
+        )
+        .unwrap();
+
+        let versions = releases
+            .sdks()
+            .map(|sdk| sdk.version.as_str())
+            .collect::<Vec<_>>();
+
+        assert_eq!(versions, ["8.0.424", "8.0.130", "2.2.105"]);
     }
 
     #[test]

@@ -4,7 +4,10 @@ use proto_pdk::*;
 /// Platform identifier and archive extension for the host, in Microsoft's
 /// RID vocabulary. The archive URL is
 /// `.../Sdk/{version}/dotnet-sdk-{version}-{rid}.{extension}`.
-pub fn target_rid(env: &HostEnvironment) -> FnResult<(String, &'static str)> {
+pub fn target_rid(
+    env: &HostEnvironment,
+    version: &VersionSpec,
+) -> FnResult<(String, &'static str)> {
     let rid = match env.os {
         HostOS::Windows => match env.arch {
             HostArch::X64 => "win-x64",
@@ -14,6 +17,9 @@ pub fn target_rid(env: &HostEnvironment) -> FnResult<(String, &'static str)> {
         },
         HostOS::MacOS => match env.arch {
             HostArch::X64 => "osx-x64",
+            // Arm64 SDKs start at 6.0. Earlier ones run as x64 through Rosetta,
+            // which is what dotnet-install.sh installs for them too.
+            HostArch::Arm64 if version.as_version().is_some_and(|v| v.major < 6) => "osx-x64",
             HostArch::Arm64 => "osx-arm64",
             _ => return Err(unsupported_arch(env)),
         },

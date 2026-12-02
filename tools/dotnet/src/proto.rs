@@ -53,7 +53,10 @@ pub fn define_tool_config(_: ()) -> FnResult<Json<DefineToolConfigOutput>> {
 pub fn detect_version_files(_: ()) -> FnResult<Json<DetectVersionOutput>> {
     Ok(Json(DetectVersionOutput {
         files: vec!["global.json".into()],
-        ignore: vec!["bin".into(), "obj".into()],
+        // proto skips a directory whose path contains an entry anywhere, so
+        // `bin` would skip every directory under a home like `/Users/robin`.
+        // MSBuild never writes `global.json` into its output either.
+        ignore: vec![],
     }))
 }
 
@@ -101,7 +104,14 @@ pub fn load_versions(Json(_): Json<LoadVersionsInput>) -> FnResult<Json<LoadVers
                 for sdk in releases.sdks() {
                     // ADR-0008.7
                     match Version::parse(&sdk.version) {
-                        Ok(version) => versions.push(VersionSpec::Version(version)),
+                        Ok(version) => {
+                            let spec = VersionSpec::Version(version);
+
+                            // The 1.0 and 1.1 channels list the same SDKs.
+                            if !versions.contains(&spec) {
+                                versions.push(spec);
+                            }
+                        }
                         Err(error) => debug!(
                             "Skipping SDK version {:?} in the .NET {} release metadata: {error}",
                             sdk.version, channel.channel_version
@@ -219,7 +229,7 @@ pub fn download_prebuilt(
         }));
     }
 
-    let (rid, extension) = target_rid(env)?;
+    let (rid, extension) = target_rid(env, version)?;
     let config = get_tool_config::<DotnetToolConfig>()?;
     let version_str = version.to_string();
 
@@ -319,6 +329,13 @@ pub fn locate_executables(
             },
         )]),
         exes_dirs: vec![".".into()],
+        // Where `dotnet tool install --global` puts tools (the SDK's
+        // `CliFolderPathCalculator`). proto puts these on PATH for
+        // `proto activate` and `proto run`.
+        globals_lookup_dirs: vec![
+            "$DOTNET_CLI_HOME/.dotnet/tools".into(),
+            "$HOME/.dotnet/tools".into(),
+        ],
         ..Default::default()
     }))
 }
@@ -327,6 +344,17 @@ pub fn locate_executables(
 pub fn pin_version(Json(input): Json<PinVersionInput>) -> FnResult<Json<PinVersionOutput>> {
     let mut output = PinVersionOutput::default();
     let file = input.dir.join("global.json");
+
+    // proto passes the spec as given unless `--resolve` is used, and the host
+    // ignores a `global.json` whose version isn't fully qualified.
+    if !input.version.is_fully_qualified() {
+        output.error = Some(format!(
+            "<file>global.json</file> needs a fully qualified SDK version, like <version>8.0.404</version>. Pass <shell>--resolve</shell> to pin the version that <version>{}</version> resolves to.",
+            input.version
+        ));
+
+        return Ok(Json(output));
+    }
 
     // Consistent with the other tools that pin into an existing manifest: the
     // file is edited, never created. `global.json` also carries `msbuild-sdks`
@@ -423,14 +451,16 @@ pub fn activate_environment(
 ) -> FnResult<Json<ActivateEnvironmentOutput>> {
     let mut output = ActivateEnvironmentOutput::default();
 
-    // For `proto activate` only. moon never calls this function (nothing in
-    // moon 2.5 references it), and injects DOTNET_ROOT through the toolchain's
-    // own `extend_task_command` instead.
+    // proto calls this for `proto activate`, `proto run` and `proto exec`, so
+    // shims get it too. moon never calls this function (nothing in moon 2.5
+    // references it), and injects DOTNET_ROOT through the toolchain's own
+    // `extend_task_command` instead.
     //
     // The install directory is a complete SDK root, and the muxer resolves its
     // own `host/fxr` and `shared/` from its path on disk, so it does not need
-    // this itself. Everything else does: MSBuild, the SDK resolvers, and any
-    // `dotnet` reached other than through this install read DOTNET_ROOT.
+    // this itself. Everything else does: MSBuild, the SDK resolvers, global
+    // tools' launchers, and any `dotnet` reached other than through this
+    // install read DOTNET_ROOT.
     if let Some(root) = input.context.tool_dir.to_real_path()? {
         output.env.insert("DOTNET_ROOT".into(), root.to_string());
     }

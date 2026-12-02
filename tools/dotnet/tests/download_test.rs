@@ -176,4 +176,47 @@ mod dotnet_tool {
         assert!(exe.no_bin);
         assert!(exe.primary);
     }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn looks_up_global_tools() {
+        let sandbox = create_empty_proto_sandbox();
+        let plugin = sandbox.create_plugin("dotnet-test").await;
+
+        let output = plugin
+            .locate_executables(LocateExecutablesInput::default())
+            .await;
+
+        // Where `dotnet tool install --global` puts tools.
+        assert_eq!(
+            output.globals_lookup_dirs,
+            ["$DOTNET_CLI_HOME/.dotnet/tools", "$HOME/.dotnet/tools"]
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn installs_x64_before_6_0_on_apple_silicon() {
+        let sandbox = create_empty_proto_sandbox();
+        let plugin = sandbox
+            .create_plugin_with_config("dotnet-test", |config| {
+                config.host(HostPlatform::new(HostOS::MacOS, HostArch::Arm64));
+            })
+            .await;
+
+        let output = plugin
+            .download_prebuilt(DownloadPrebuiltInput {
+                context: PluginContext {
+                    version: VersionSpec::parse("5.0.408").unwrap(),
+                    ..Default::default()
+                },
+                ..Default::default()
+            })
+            .await;
+
+        // Arm64 SDKs start at 6.0, and earlier ones run through Rosetta.
+        assert!(
+            output.download_url.ends_with("osx-x64.tar.gz"),
+            "{}",
+            output.download_url
+        );
+    }
 }
