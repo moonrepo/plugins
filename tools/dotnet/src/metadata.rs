@@ -27,20 +27,30 @@ pub struct ReleasesIndex {
     pub channels: Vec<ChannelSummary>,
 }
 
+/// Fields default for the same reason as [`SdkFile`]'s (ADR-0008.3). An empty
+/// `latest-sdk` fails to parse, and only drops the aliases it would answer.
 #[derive(Debug, Deserialize)]
 pub struct ChannelSummary {
-    #[serde(rename = "channel-version")]
+    #[serde(
+        rename = "channel-version",
+        default,
+        deserialize_with = "null_as_default"
+    )]
     pub channel_version: String,
 
-    #[serde(rename = "latest-sdk")]
+    #[serde(rename = "latest-sdk", default, deserialize_with = "null_as_default")]
     pub latest_sdk: String,
 
     /// `preview`, `go-live`, `active`, `maintenance` or `eol`.
-    #[serde(rename = "support-phase", default)]
+    #[serde(
+        rename = "support-phase",
+        default,
+        deserialize_with = "null_as_default"
+    )]
     pub support_phase: String,
 
     /// `lts` or `sts`.
-    #[serde(rename = "release-type", default)]
+    #[serde(rename = "release-type", default, deserialize_with = "null_as_default")]
     pub release_type: String,
     // The index also carries an absolute `releases.json` URL. It is ignored on
     // purpose: building the URL from `metadata_url` instead is what lets a
@@ -263,6 +273,23 @@ mod tests {
         assert_eq!(index.latest_sdk_for_alias("lts"), Some("10.0.401"));
         assert_eq!(index.latest_sdk_for_alias("sts"), Some("9.0.318"));
         assert_eq!(index.latest_sdk_for_alias("nonsense"), None);
+    }
+
+    #[test]
+    fn tolerates_null_and_missing_channel_fields() {
+        let index: ReleasesIndex = serde_json::from_str(
+            r#"{
+              "releases-index": [
+                {"channel-version": "12.0", "latest-sdk": null, "support-phase": null},
+                {"channel-version": "10.0", "latest-sdk": "10.0.401",
+                 "support-phase": "active", "release-type": "lts"}
+              ]
+            }"#,
+        )
+        .unwrap();
+
+        assert_eq!(index.channels[0].latest_sdk, "");
+        assert_eq!(index.latest_sdk_for_alias("lts"), Some("10.0.401"));
     }
 
     #[test]

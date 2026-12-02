@@ -92,7 +92,10 @@ pub fn install_dependencies(
 #[plugin_fn]
 pub fn parse_lock(Json(input): Json<ParseLockInput>) -> FnResult<Json<ParseLockOutput>> {
     let mut output = ParseLockOutput::default();
-    let lock = parse_lock_file(&fs::read_file(&input.path)?)?;
+
+    // ADR-0008.8
+    let lock = parse_lock_file(&fs::read_file(&input.path)?)
+        .map_err(|error| anyhow!("Failed to parse <file>{}</file>: {error}", input.path))?;
 
     // Dedupe identical entries across target frameworks.
     for entries in lock.dependencies.into_values() {
@@ -102,12 +105,16 @@ pub fn parse_lock(Json(input): Json<ParseLockInput>) -> FnResult<Json<ParseLockO
                 continue;
             }
 
-            let versions = output.dependencies.entry(name).or_default();
+            // ADR-0008.5
+            let version = entry.resolved.as_deref().and_then(|value| {
+                VersionSpec::parse(value)
+                    .inspect_err(|error| {
+                        debug!("Skipping the locked version {value} of {name}: {error}")
+                    })
+                    .ok()
+            });
 
-            let version = entry
-                .resolved
-                .as_deref()
-                .and_then(|value| VersionSpec::parse(value).ok());
+            let versions = output.dependencies.entry(name).or_default();
 
             let already_present = versions.iter().any(|existing: &LockDependency| {
                 existing.version == version && existing.hash == entry.content_hash

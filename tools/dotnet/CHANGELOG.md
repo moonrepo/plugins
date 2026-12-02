@@ -13,7 +13,7 @@
     resolved from the release index alone rather than by listing every channel.
   - Detects `global.json`, mapping `sdk.version` and `rollForward` onto a
     version requirement, and supports `proto pin`/`unpin` writing `sdk.version`
-    back into it.
+    back into it. Comments are allowed, as the .NET host allows them.
   - Exports `DOTNET_ROOT` for `proto activate`, so MSBuild and the SDK
     resolvers find the SDK in a proto-activated shell.
   - Warns when a channel pin such as `8.0` spans SDK feature bands, since the

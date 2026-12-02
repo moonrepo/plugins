@@ -189,12 +189,8 @@ fn usable_root(
     if let Some(real) = root.to_real_path()? {
         let path = real.to_string_lossy().to_string();
 
-        host_log!(
-            debug,
-            "Using the <path>{}</path> SDK as DOTNET_ROOT: <path>{}</path>",
-            label,
-            path
-        );
+        // ADR-0004.4
+        debug!("Using the {label} SDK as DOTNET_ROOT: {path}");
 
         return Ok(Some(path));
     }

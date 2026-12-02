@@ -327,11 +327,9 @@ fn extend_one_project(
         if ctx.config.infer_dependencies {
             for reference in evaluation.project_reference_paths() {
                 let Some(dep_id) = resolve_reference(ctx.indexes, &reference) else {
-                    host_log!(
-                        debug,
-                        "Project <id>{}</id> references {} which is outside the moon workspace; skipping",
-                        id,
-                        reference
+                    // ADR-0008.6
+                    debug!(
+                        "Skipping the reference from project {id} to {reference}, as it's outside the moon workspace"
                     );
                     continue;
                 };

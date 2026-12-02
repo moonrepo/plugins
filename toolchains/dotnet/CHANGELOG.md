@@ -14,6 +14,8 @@
     parsing, project-graph dependency inference from `ProjectReference`, task inference
     (`build`/`test`/`run`/`publish`), `AssemblyName` project aliases, task-content
     hashing, and `DOTNET_ROOT`/`PATH` injection into task environments.
+    `global.json` is read the way the .NET host reads it, comments included, for the SDK pin
+    check and `dotnet test` runner selection.
   - Tier 3: installation is delegated to the `dotnet` proto plugin, which this
     plugin embeds, so a configured `version` is installed and resolved the same
     way every other toolchain in this repository does it.

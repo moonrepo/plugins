@@ -540,6 +540,9 @@ pub fn evaluate_projects_batch(
     // offenders from the error lines and retry once without them. Their
     // absence from the result triggers the caller's per-project fallback,
     // which surfaces the real error.
+    //
+    // ADR-0007.5: The failed output only picks what to retry. Results come from
+    // a retry that succeeds, never from this output.
     let combined = format!("{}{}", output.stdout, output.stderr);
     let failed = detect_failed_projects(&combined, &paths);
 

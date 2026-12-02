@@ -1,6 +1,7 @@
 use crate::metadata::feature_band;
 use proto_pdk_api::{AnyResult, UnresolvedVersionSpec};
 use serde::Deserialize;
+use starbase_utils::json;
 
 #[derive(Debug, Default, Deserialize)]
 pub struct GlobalJson {
@@ -29,7 +30,9 @@ pub struct SdkSection {
 /// convention and an explicitly pinned pre-release passes through as itself,
 /// which is close enough to the SDK's own behaviour.
 pub fn parse(content: &str) -> AnyResult<Option<UnresolvedVersionSpec>> {
-    let global: GlobalJson = serde_json::from_str(content)?;
+    // The dotnet host allows comments in `global.json`, which `json::parse`
+    // strips.
+    let global: GlobalJson = json::parse(content)?;
 
     let Some(sdk) = global.sdk else {
         return Ok(None);
@@ -191,6 +194,20 @@ mod tests {
     fn unknown_roll_forward_falls_back_to_the_default() {
         assert_eq!(
             spec(r#"{"sdk": {"version": "8.0.404", "rollForward": "somethingNew"}}"#).as_deref(),
+            Some(">=8.0.404 && <8.0.500")
+        );
+    }
+
+    #[test]
+    fn allows_comments() {
+        assert_eq!(
+            spec(
+                r#"{
+                  // Pinned for CI
+                  "sdk": { "version": "8.0.404" /* latestPatch */ }
+                }"#
+            )
+            .as_deref(),
             Some(">=8.0.404 && <8.0.500")
         );
     }

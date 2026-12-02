@@ -64,8 +64,10 @@ pub fn parse_version_file(
     // A `global.json` that fails to parse is the SDK's problem to report, and
     // it is not necessarily about the SDK version at all, the file also
     // carries `msbuild-sdks` and `projects`. Yield no version rather than
-    // failing version detection outright.
-    let version = global_json::parse(&fs::read_file(&input.path)?).unwrap_or_default();
+    // failing version detection outright (ADR-0008.8).
+    let version = global_json::parse(&fs::read_file(&input.path)?)
+        .inspect_err(|error| debug!("Skipping {}, as it can't be parsed: {error}", input.path))
+        .unwrap_or_default();
 
     Ok(Json(ParseVersionFileOutput {
         version,
@@ -97,7 +99,14 @@ pub fn load_versions(Json(_): Json<LoadVersionsInput>) -> FnResult<Json<LoadVers
         match fetch_channel(&config.metadata_url, &channel.channel_version) {
             Ok(releases) => {
                 for sdk in releases.sdks() {
-                    versions.push(sdk.version.clone());
+                    // ADR-0008.7
+                    match Version::parse(&sdk.version) {
+                        Ok(version) => versions.push(VersionSpec::Version(version)),
+                        Err(error) => debug!(
+                            "Skipping SDK version {:?} in the .NET {} release metadata: {error}",
+                            sdk.version, channel.channel_version
+                        ),
+                    }
                 }
             }
             Err(_) => unavailable.push(channel.channel_version.clone()),
@@ -121,10 +130,10 @@ pub fn load_versions(Json(_): Json<LoadVersionsInput>) -> FnResult<Json<LoadVers
         ));
     }
 
-    let mut output = LoadVersionsOutput::from(versions)?;
+    let mut output = LoadVersionsOutput::from_versions(versions);
 
     // `lts` and `sts` are .NET's own release-cadence names, and neither proto
-    // nor `LoadVersionsOutput::from` can infer them.
+    // nor `LoadVersionsOutput::from_versions` can infer them.
     for (alias, wanted) in [("lts", "lts"), ("sts", "sts")] {
         if let Some(channel) = index
             .channels
