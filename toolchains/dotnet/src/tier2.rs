@@ -1,12 +1,12 @@
 use crate::config::DotnetToolchainConfig;
 use crate::discovery::{
     LOCKFILE_SEARCH_DEPTH, contains_lockfile, find_config_files, find_lock_files,
-    find_project_files, has_solution_file, walk_up,
+    find_project_files, find_solution_files, has_solution_file, walk_up,
 };
 use crate::eval_cache::{read_eval_cache, write_eval_cache};
 use crate::msbuild::evaluate_project;
 use crate::nuget_lock::parse_lock_file;
-use crate::tier2_env::build_eval_env;
+use crate::tier2_env::{build_eval_env, configured_version};
 use extism_pdk::*;
 use moon_config::{UnresolvedVersionSpec, VersionSpec};
 use moon_pdk::{
@@ -65,14 +65,26 @@ pub fn install_dependencies(
     Json(input): Json<InstallDependenciesInput>,
 ) -> FnResult<Json<InstallDependenciesOutput>> {
     let config = parse_toolchain_config::<DotnetToolchainConfig>(input.toolchain_config)?;
+    let env = get_host_environment()?;
     let mut output = InstallDependenciesOutput::default();
 
     let mut args: Vec<String> = vec!["restore".into()];
 
+    // MSBuild fails with MSB1011 when the root holds a solution and a project
+    // file with another name, so name the solution when it's the only one.
+    // With several, `restoreArgs` picks one.
+    if let [solution] = find_solution_files(&input.root).as_slice()
+        && let Some(name) = solution.file_name().and_then(|name| name.to_str())
+    {
+        args.push(name.into());
+    }
+
     // The mere presence of a lock file opts a project into lock-file restore;
     // --locked-mode additionally fails restore (NU1004) when declared
-    // dependencies drifted from the lock file.
-    if contains_lockfile(&input.root, LOCKFILE_SEARCH_DEPTH) {
+    // dependencies drifted from the lock file. Only in CI, as NuGet suggests,
+    // like the JavaScript toolchains' frozen lockfiles: locally, restore
+    // updates the lock file after a dependency changes.
+    if env.ci && contains_lockfile(&input.root, LOCKFILE_SEARCH_DEPTH) {
         args.push("--locked-mode".into());
     }
 
@@ -159,9 +171,15 @@ pub fn parse_manifest(
     // and the guarded `~/.dotnet` fallback all still apply.
     let eval_env = build_eval_env(
         &DotnetToolchainConfig::default(),
+        None,
         manifest_dir,
         &input.context.workspace_root,
     )?;
+
+    // Running a missing command fails the whole call, not just `exec`.
+    if eval_env.dotnet_exe.is_none() && !command_exists(get_host_environment()?, "dotnet") {
+        return Ok(Json(output));
+    }
 
     let evaluation = match evaluate_project(&real_path, &eval_env) {
         Ok(evaluation) => evaluation,
@@ -282,6 +300,7 @@ pub fn hash_task_contents(
     //      per project here (the batch already evaluated them all at once);
     //   3. evaluating this project alone.
     let cache_key = format!("eval-packages:{}", input.project.id);
+    let version = configured_version(&input.toolchain_config);
     let config = parse_toolchain_config::<DotnetToolchainConfig>(input.toolchain_config)?;
 
     let packages: BTreeMap<String, String> = if let Some(cached) = var::get::<String>(&cache_key)? {
@@ -301,7 +320,12 @@ pub fn hash_task_contents(
         let env = get_host_environment()?;
 
         if command_exists(env, "dotnet") {
-            let eval_env = build_eval_env(&config, project_root.clone(), workspace_root)?;
+            let eval_env = build_eval_env(
+                &config,
+                version.as_ref(),
+                project_root.clone(),
+                workspace_root,
+            )?;
 
             evaluated_all = true;
 

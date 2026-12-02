@@ -5,7 +5,7 @@
 //! PDK equivalent: `warpgate_pdk` exposes no directory listing at all, and
 //! `moon_pdk::locate_root*` walks up without a bound.
 
-use moon_pdk_api::VirtualPath;
+use moon_pdk_api::{MatchesVersion, UnresolvedVersionSpec, Version, VirtualPath};
 use starbase_utils::fs;
 
 /// Project file extensions this toolchain understands.
@@ -110,9 +110,14 @@ pub fn find_config_files(dir: &VirtualPath) -> Vec<VirtualPath> {
     })
 }
 
+/// List solution files (*.sln / *.slnx) directly inside a directory, sorted.
+pub fn find_solution_files(dir: &VirtualPath) -> Vec<VirtualPath> {
+    list_files(dir, |name| has_extension(name, &["sln", "slnx"]))
+}
+
 /// Does a directory directly contain a solution file (*.sln / *.slnx)?
 pub fn has_solution_file(dir: &VirtualPath) -> bool {
-    !list_files(dir, |name| has_extension(name, &["sln", "slnx"])).is_empty()
+    !find_solution_files(dir).is_empty()
 }
 
 /// How far below a dependencies root to look for a lock file. Lock files sit
@@ -168,6 +173,22 @@ pub fn proto_sdk_roots() -> Vec<VirtualPath> {
         .map(|version| inventory.join(version))
         .filter(|root| !installed_sdk_versions(root).is_empty())
         .collect()
+}
+
+/// Does an installed SDK version satisfy the toolchain's configured `version`?
+/// Aliases like `lts` resolve against the release metadata, so they match
+/// nothing here.
+pub fn version_matches(spec: &UnresolvedVersionSpec, installed: &str) -> bool {
+    let Ok(installed) = Version::parse(installed) else {
+        return false;
+    };
+
+    match spec {
+        UnresolvedVersionSpec::Version(version) => version == &installed,
+        UnresolvedVersionSpec::Requirement(requirement) => requirement.matches(&installed),
+        UnresolvedVersionSpec::Range(range) => range.matches(&installed),
+        _ => false,
+    }
 }
 
 /// Numeric-aware sort key. Trailing pre-release text is dropped.
@@ -242,6 +263,19 @@ mod tests {
         // On the numeric key alone all three tie, leaving the choice of SDK to
         // whatever order the directory happened to be listed in.
         assert_eq!(versions[0], "11.0.100");
+    }
+
+    #[test]
+    fn matches_installed_versions_against_the_configured_one() {
+        let spec = |value: &str| UnresolvedVersionSpec::parse(value).unwrap();
+
+        assert!(version_matches(&spec("8.0.404"), "8.0.404"));
+        assert!(!version_matches(&spec("8.0.404"), "8.0.405"));
+        assert!(version_matches(&spec("8.0"), "8.0.416"));
+        assert!(!version_matches(&spec("8.0"), "10.0.100"));
+        assert!(version_matches(&spec(">=8.0.400 && <8.0.500"), "8.0.416"));
+        assert!(!version_matches(&spec("lts"), "10.0.100"));
+        assert!(!version_matches(&spec("8.0"), "not-a-version"));
     }
 
     #[test]

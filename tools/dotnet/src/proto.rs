@@ -452,9 +452,9 @@ pub fn activate_environment(
     let mut output = ActivateEnvironmentOutput::default();
 
     // proto calls this for `proto activate`, `proto run` and `proto exec`, so
-    // shims get it too. moon never calls this function (nothing in moon 2.5
-    // references it), and injects DOTNET_ROOT through the toolchain's own
-    // `extend_task_command` instead.
+    // shims get it too. moon 2.6 calls it for a toolchain with a configured
+    // `version` (moon 2.5 doesn't), after the toolchain's own
+    // `extend_task_command`, whose DOTNET_ROOT it doesn't override.
     //
     // The install directory is a complete SDK root, and the muxer resolves its
     // own `host/fxr` and `shared/` from its path on disk, so it does not need

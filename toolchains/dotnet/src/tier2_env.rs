@@ -6,7 +6,8 @@
 //! that materialize an environment.
 
 use crate::config::DotnetToolchainConfig;
-use crate::discovery::{installed_sdk_versions, proto_sdk_roots, walk_up};
+use crate::discovery::{installed_sdk_versions, proto_sdk_roots, version_matches, walk_up};
+use crate::eval_cache::content_digest;
 use crate::global_json::{SdkRequirement, parse_sdk_requirement, satisfies, selects_test_platform};
 use crate::msbuild::EvalEnv;
 use extism_pdk::*;
@@ -33,6 +34,14 @@ pub fn sdk_install_configured(toolchain_config: &serde_json::Value) -> bool {
     toolchain_config
         .get("version")
         .is_some_and(|version| !version.is_null())
+}
+
+/// The SDK version moon was told to install, from the same merged config.
+pub fn configured_version(toolchain_config: &serde_json::Value) -> Option<UnresolvedVersionSpec> {
+    toolchain_config
+        .get("version")?
+        .as_str()
+        .and_then(|version| UnresolvedVersionSpec::parse(version).ok())
 }
 
 /// The one `global.json` governing a directory, with its contents: searching
@@ -96,10 +105,13 @@ pub struct SdkPinScope<'a> {
 /// use. They have to agree, or the graph is evaluated by one SDK while tasks
 /// run under another.
 ///
-/// Order: an existing host env var, then proto's installs, then `~/.dotnet`
-/// when it holds a real SDK layout. Graph building needs the proto step because
-/// it shells out to `dotnet` from the host PATH and is handed no tool
-/// directory, so a proto-installed SDK is otherwise invisible to it.
+/// Order: the proto install of the configured `version`, an existing host env
+/// var, then proto's other installs, then `~/.dotnet` when it holds a real SDK
+/// layout. moon installs the configured version and puts it on a task's `PATH`
+/// itself, but `extend_task_command`'s env and paths come first, so anything
+/// else here would run tasks under a different SDK. Graph building needs the
+/// proto step because it shells out to `dotnet` from the host PATH and is handed
+/// no tool directory, so a proto-installed SDK is otherwise invisible to it.
 ///
 /// Both discovered candidates are checked against the workspace `global.json`
 /// pin, since an install that cannot serve the pin makes every task fail. An
@@ -108,14 +120,32 @@ pub struct SdkPinScope<'a> {
 /// Not memoized, even though it runs once per task. The project graph is built
 /// before `SetupToolchain`, so a result cached during graph building predates
 /// the SDK proto installs and would point later tasks at the wrong root.
-fn resolve_dotnet_root(scope: SdkPinScope<'_>) -> AnyResult<Option<String>> {
+fn resolve_dotnet_root(
+    scope: SdkPinScope<'_>,
+    version: Option<&UnresolvedVersionSpec>,
+) -> AnyResult<Option<String>> {
+    let env = get_host_environment()?;
+
+    // Not checked against `global.json`: moon was told to use this SDK. Until
+    // it's installed, the other candidates stand in.
+    if let Some(version) = version {
+        for root in proto_sdk_roots() {
+            let matches = root
+                .file_name()
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| version_matches(version, name));
+
+            if matches && let Some(root) = usable_root(&root, env, scope, "proto", false)? {
+                return Ok(Some(root));
+            }
+        }
+    }
+
     if let Some(existing) = get_host_env_var("DOTNET_ROOT")?
         && !existing.is_empty()
     {
         return Ok(Some(existing));
     }
-
-    let env = get_host_environment()?;
 
     // proto's installs come first: this plugin asked for them, so they are the
     // SDK it should be evaluating and running against. `~/.dotnet` last, and it
@@ -202,13 +232,17 @@ fn usable_root(
 /// plus an explicit working directory (`global.json` resolves from there).
 pub fn build_eval_env(
     config: &DotnetToolchainConfig,
+    version: Option<&UnresolvedVersionSpec>,
     cwd: VirtualPath,
     workspace_root: &VirtualPath,
 ) -> AnyResult<EvalEnv> {
-    let dotnet_root = resolve_dotnet_root(SdkPinScope {
-        start: &cwd,
-        workspace_root,
-    })?;
+    let dotnet_root = resolve_dotnet_root(
+        SdkPinScope {
+            start: &cwd,
+            workspace_root,
+        },
+        version,
+    )?;
 
     // Point at the muxer inside the root, but only when its existence can be
     // confirmed. A host path must be virtualized before wasm can stat it,
@@ -251,7 +285,9 @@ pub fn extend_task_command(
 
     // Only DOTNET_ROOT and PATH. Settings like `DOTNET_CLI_TELEMETRY_OPTOUT` and
     // `DOTNET_NOLOGO` belong in a task's own `env`, where they are visible.
-    if let Some(root) = resolve_dotnet_root(scope)? {
+    let version = configured_version(&input.toolchain_config);
+
+    if let Some(root) = resolve_dotnet_root(scope, version.as_ref())? {
         output.env.insert("DOTNET_ROOT".into(), root.clone());
         output.paths.push(root.into());
     }
@@ -266,34 +302,40 @@ pub fn setup_environment(
     let mut output = SetupEnvironmentOutput::default();
 
     // Restore local dotnet tools once per dependencies root when a tool
-    // manifest exists. Local tools (.config/dotnet-tools.json) are distinct
-    // from global tools, which remain out of scope.
+    // manifest exists. Local tools (dotnet-tools.json) are distinct from global
+    // tools, which remain out of scope.
     //
     // Search from the dependencies root up to the workspace root, the same
-    // way the dotnet CLI resolves a tool manifest: it conventionally lives at
-    // the repository root, which is not necessarily a dependencies root (any
-    // project directory holding a lock file becomes one).
-    let mut tool_manifest = None;
-
-    for dir in walk_up(&input.root, &input.context.workspace_root) {
-        let candidate = dir.join(".config").join("dotnet-tools.json");
-
-        if candidate.exists() {
-            tool_manifest = Some(candidate);
-            break;
-        }
-    }
+    // way the dotnet CLI resolves a tool manifest (`ToolManifestFinder`): in
+    // each directory, `.config/dotnet-tools.json` and then `dotnet-tools.json`.
+    // It conventionally lives at the repository root, which is not necessarily
+    // a dependencies root (any project directory holding a lock file becomes
+    // one).
+    let tool_manifest = walk_up(&input.root, &input.context.workspace_root).find_map(|dir| {
+        [
+            dir.join(".config").join("dotnet-tools.json"),
+            dir.join("dotnet-tools.json"),
+        ]
+        .into_iter()
+        .find(|candidate| candidate.exists())
+    });
 
     if let Some(tool_manifest) = tool_manifest {
         let mut command = ExecCommand::new(
             ExecCommandInput::new("dotnet", ["tool", "restore"]).cwd(input.root.clone()),
         );
 
+        // moon skips this action while the commands returned here are
+        // unchanged, before it looks at `inputs`, which only puts the
+        // manifest's path in that fingerprint. The manifest's content goes in
+        // through an env var the CLI ignores, so an edit re-restores.
+        command.command.env.insert(
+            "MOON_DOTNET_TOOL_MANIFEST_DIGEST".into(),
+            content_digest(&fs::read_file(&tool_manifest)?),
+        );
+
         // The label has to stay stable: it *is* the on-disk cache key
-        // (`<prefix>:<label>`). What re-runs the restore is the fingerprint
-        // stored under that key, and `inputs` is what puts the manifest's
-        // content hash into it, so a manifest edit re-restores, while an
-        // unrelated re-run of the action does not.
+        // (`<prefix>:<label>`) for the command's own fingerprint.
         command.label = Some("dotnet tool restore".into());
         command.cache = Some(CacheStrategy::Hash);
         command.inputs.push(CacheInput::FileHash(tool_manifest));

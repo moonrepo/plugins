@@ -87,10 +87,7 @@ mod infer_tasks {
         );
 
         let build = &tasks[&Id::raw("build")];
-        assert_eq!(
-            command_line(build),
-            "dotnet build --no-restore --no-dependencies"
-        );
+        assert_eq!(command_line(build), "dotnet build --no-dependencies");
         assert_eq!(
             build.outputs.as_ref().unwrap(),
             &vec![Output::parse("bin").unwrap()]
@@ -115,6 +112,7 @@ mod infer_tasks {
             ("OutputType", "Exe"),
             ("BaseOutputPath", "bin\\"),
             ("TargetFramework", "net8.0"),
+            ("Configuration", "Debug"),
             ("PublishDir", "bin\\Debug\\net8.0\\publish\\"),
         ]);
         let tasks = infer(&eval, &InferTasksSetting::default());
@@ -133,14 +131,15 @@ mod infer_tasks {
             Some(TaskOptionRunInCI::Enabled(false))
         );
 
+        // Like `dotnet publish`: no `-c`, so the SDK builds Release on .NET 8+
+        // instead of publishing the evaluated Debug configuration. Where that
+        // lands isn't known from this evaluation, so it runs uncached.
         let publish = &tasks[&Id::raw("publish")];
+        assert_eq!(command_line(publish), "dotnet publish --no-restore");
+        assert!(publish.outputs.is_none());
         assert_eq!(
-            command_line(publish),
-            "dotnet publish --no-build --no-restore"
-        );
-        assert_eq!(
-            publish.outputs.as_ref().unwrap(),
-            &vec![Output::parse("bin/Debug/net8.0/publish").unwrap()]
+            publish.options.as_ref().unwrap().cache,
+            Some(TaskOptionCache::Enabled(false))
         );
     }
 
@@ -166,8 +165,7 @@ mod infer_tasks {
 
     #[test]
     fn pins_evaluated_configuration_on_cacheable_commands() {
-        // `dotnet publish` defaults to Release (.NET 8+) while `dotnet build`
-        // defaults to Debug, so the explicit `-c` keeps `--no-build` coherent.
+        // `test --no-build` has to use the configuration `build` produced.
         let mut eval = evaluation(&[
             ("OutputType", "Exe"),
             ("TargetFramework", "net8.0"),
@@ -183,7 +181,7 @@ mod infer_tasks {
 
         assert_eq!(
             command_line(&tasks[&Id::raw("build")]),
-            "dotnet build --no-restore --no-dependencies -c Debug"
+            "dotnet build --no-dependencies -c Debug"
         );
         assert_eq!(
             command_line(&tasks[&Id::raw("test")]),
@@ -362,7 +360,7 @@ mod infer_tasks {
 
         assert_eq!(
             command_line(&tasks[&Id::raw("build")]),
-            "dotnet build App.csproj --no-restore --no-dependencies"
+            "dotnet build App.csproj --no-dependencies"
         );
         assert_eq!(
             command_line(&tasks[&Id::raw("run")]),
