@@ -110,9 +110,13 @@ did `PNPM.md` #1, which fixes #4.
 
 ### #1 A Bun in `~/.bun/bin` replaces the configured version
 
-- [x] Add `activate_environment` to `tools/bun`, returning the tool directory
-- [x] Tests
-- [x] Changelog (tool and toolchain)
+**Deferred (2026-12-01):** removed from `js-audit` before release, as it's not supported for now.
+moon's "Put a toolchain's executable directory before its globals directories" in `MOON_COMPACT.md`
+would fix it without the tool.
+
+- [ ] Add `activate_environment` to `tools/bun`, returning the tool directory
+- [ ] Tests
+- [ ] Changelog (tool and toolchain)
 
 **Problem:** `locate_executables` lists `$BUN_INSTALL_BIN`, `$BUN_INSTALL/bin`,
 `$XDG_CACHE_HOME/.bun/bin` and `$HOME/.bun/bin` as globals directories
@@ -175,7 +179,10 @@ can go. Production installs are unchanged, since `--production` already implies 
 
 ### #3 `bun bun.lockb` runs whichever `bun` moon itself finds
 
-- [x] Pass `PROTO_BUN_VERSION` from the `bun` toolchain's `version`
+**Deferred (2026-12-01):** `PROTO_BUN_VERSION` was removed from `js-audit` before release. moon's
+"Run host function commands with the toolchain's environment" in `MOON_COMPACT.md` would fix it.
+
+- [ ] Pass `PROTO_BUN_VERSION` from the `bun` toolchain's `version`
 - [x] Re-enable the `bun.lockb` test
 
 **Problem:** `parse_bun_lockb` runs `bun bun.lockb` and parses the Yarn-format output
@@ -358,8 +365,8 @@ the oldest version allowed. `<2` would give `oven/bun:2`, which doesn't exist.
 - **Lifecycle scripts in members:** a member's `postinstall: bun scripts/setup.js` fails
   `docker setup` (**live:** `Module not found "scripts/setup.js"`), since only `*.{js,cjs,mjs}` at
   each project root is scaffolded. The Node toolchain has the same glob, and `configsPhaseGlobs`
-  covers it. **Done** by `NODE.md` #5 (D1), which copies the files that install scripts run from
-  the JavaScript toolchain, so Bun repos get it too.
+  covers it. `NODE.md` #5 (D1) would copy the files that install scripts run from the JavaScript
+  toolchain, for Bun repos too, but it's deferred.
 - **Globals on PATH without `version`:** moon only adds globals directories when `version` is set
   (Go #5). Bun's installer and setup-bun put `~/.bun/bin` on PATH themselves, and proto's shim adds
   it when it runs `bun`.
@@ -377,18 +384,18 @@ moon changes are tracked in [`MOON_COMPACT.md`](MOON_COMPACT.md). This audit add
 **Blocked for `bun_toolchain`:** it embeds `bun_tool` 0.17.0, which sets `minimum_proto_version` to
 0.64 (`tools/bun/src/proto.rs:29`). **Live:** moon 2.6.4 refuses a `master` build: "Unable to use the
 Bun plugin with identifier bun, as it requires a minimum proto version of 0.64.0-alpha.0, but found
-0.62.2 instead". So #1 and #12 wait for moon to ship proto 0.64 (`MOON_COMPACT.md`).
+0.62.2 instead". So #12 waits for moon to ship proto 0.64 (`MOON_COMPACT.md`).
 
 `javascript_toolchain` embeds no tool, and its `master` build loads in moon 2.6.4 (live), so it can
 ship now. moon's default locators then need a bump (`toolchains_config_ext.rs:16`, `:19`) for users
 to get either release.
 
-- `javascript_toolchain`: #2, #3, #4, #5, #6, #7's integrity check and #8, in 1.4.0 with
+- `javascript_toolchain`: #2, #4, #5, #6, #7's integrity check and #8, in 1.4.0 with
   `JAVASCRIPT.md`, with callouts for CI installs that now fail on stale lockfiles (#2) and synced
   specs (#6). It also ships the
   unreleased lockfile fixes on `master`, which fix the live 1.3.2 failure on a local tarball's
   version.
-- `bun_tool`: #1 and #7's `package.json` parse and cleanup are a patch (0.17.1), which proto 0.64
+- `bun_tool`: #7's `package.json` parse and cleanup are a patch (0.17.1), which proto 0.64
   users get right away.
 - `bun_toolchain`: #10, #12, plus the `bun_tool` re-export, as 1.0.6. #4 ships in `javascript_toolchain`
   with `PNPM.md` #1.

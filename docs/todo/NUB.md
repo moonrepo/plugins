@@ -336,6 +336,9 @@ read in Yarn repos too.
 
 - [x] Add the other directories nub uses (`locates_globals_in_user_bin_dir`)
 
+Only `$NPM_CONFIG_GLOBAL_BIN_DIR` is read. The lowercase `$npm_config_global_bin_dir` was dropped on
+2026-12-01.
+
 `get_global_lookup_dirs` lists `$XDG_BIN_HOME` and `$HOME/.local/bin` for Nub
 (`tools/node-depman/src/package_manager.rs:223-228`). nub 0.11.1 checks the `globalBinDir` setting
 (`npm_config_global_bin_dir`) first, and `$XDG_DATA_HOME/../bin` before `~/.local/bin` (nubjs/nub

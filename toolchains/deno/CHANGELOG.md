@@ -22,8 +22,6 @@
   subcommand. They now follow `run`, `test`, `bench`, `serve`, `eval`, `repl`, `compile` and `x`,
   come before a script, like `deno main.ts`, and are left out for other subcommands, which reject
   them.
-- Fixed a Deno in `~/.deno/bin`, where Deno's installer puts it, running moon's tasks instead of
-  the configured `version`.
 - Fixed `docker scaffold` copying `.ts` files at project roots, like `main.ts`, into the configs
   skeleton, so every source edit rebuilt the dependency layer.
 - Fixed a version that can't be parsed in `deno.json` failing every task hash. The version is now

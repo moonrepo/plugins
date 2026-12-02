@@ -3526,45 +3526,6 @@ mod javascript_toolchain_tier2 {
         }
 
         #[tokio::test(flavor = "multi_thread")]
-        async fn skips_other_package_managers_lockfiles() {
-            let mut sandbox = create_lockfile_sandbox("bun");
-            let lockfiles = create_moon_sandbox("lockfiles");
-
-            fs::copy_file(
-                lockfiles.path().join("npm/package-lock.json"),
-                sandbox.path().join("package-lock.json"),
-            )
-            .unwrap();
-
-            sandbox.host_funcs.mock_load_toolchain_config(|id, _| {
-                assert_eq!(id, "javascript");
-                json!({ "packageManager": "bun" })
-            });
-
-            let plugin = sandbox.create_toolchain("javascript").await;
-
-            let npm = plugin
-                .parse_lock(ParseLockInput {
-                    path: VirtualPath::new(sandbox.path().join("package-lock.json")),
-                    root: VirtualPath::new(sandbox.path()),
-                    ..Default::default()
-                })
-                .await;
-
-            assert!(npm.dependencies.is_empty());
-
-            let bun = plugin
-                .parse_lock(ParseLockInput {
-                    path: VirtualPath::new(sandbox.path().join("bun.lock")),
-                    root: VirtualPath::new(sandbox.path()),
-                    ..Default::default()
-                })
-                .await;
-
-            assert!(!bun.dependencies.is_empty());
-        }
-
-        #[tokio::test(flavor = "multi_thread")]
         async fn parses_bun() {
             let sandbox = create_lockfile_sandbox("bun");
             let plugin = sandbox.create_toolchain("javascript").await;
@@ -3608,13 +3569,11 @@ mod javascript_toolchain_tier2 {
             }
 
             // A proto shim, like CI's, can't detect a version in the sandbox,
-            // so pin it through the `bun` toolchain, as moon would
+            // so pin it there
             let version = String::from_utf8_lossy(&result.stdout).trim().to_owned();
-            let mut sandbox = create_lockfile_sandbox("bun-classic");
+            let sandbox = create_lockfile_sandbox("bun-classic");
 
-            sandbox
-                .host_funcs
-                .mock_load_toolchain_config(move |_, _| json!({ "version": version }));
+            sandbox.create_file(".prototools", format!("bun = \"{version}\""));
 
             let plugin = sandbox.create_toolchain("javascript").await;
 

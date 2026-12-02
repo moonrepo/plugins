@@ -143,9 +143,9 @@ setup-bun put `bun` itself in `~/.bun/bin`, so with `bun.version` set, that Bun 
 installs and tasks (**live**: 1.2.20 instead of 1.4.0, and it downgraded `bun.lock`). Deno's
 `~/.deno/bin` and Yarn's `~/.yarn/bin` can hold the tool the same way.
 
-**Change:** optional. `BUN.md` #1 fixes Bun in the tool with an `activate_environment` that
-returns the tool directory, which moon applies first. Reordering here would cover every tool at
-once, but changes which `npm` wins over one installed with `npm i -g npm`.
+**Change:** reorder here, which covers every tool at once, but changes which `npm` wins over one
+installed with `npm i -g npm`. `BUN.md` #1's fix in the tool, an `activate_environment` that returns
+the tool directory, was deferred on 2026-12-01.
 
 **Source:** `BUN.md` #1, `DENO.md` #3 and `YARN.md` #16.
 
@@ -201,6 +201,7 @@ infers edges from source files, so its graph goes stale until a manifest changes
 (`crates/plugin/src/host.rs:42`), so a command a plugin runs gets moon's own environment. **Live:**
 `bun bun.lockb`, which the JavaScript toolchain runs to read a binary lockfile, used the proto
 shim's default Bun ("Outdated lockfile version"), and failed with "Command or script bun does
-not exist" when proto wasn't on PATH. `BUN.md` #3 sets `PROTO_BUN_VERSION` as a workaround.
+not exist" when proto wasn't on PATH. `BUN.md` #3's workaround, setting `PROTO_BUN_VERSION`, was
+deferred on 2026-12-01.
 
 **Source:** `BUN.md` #3 and #8.

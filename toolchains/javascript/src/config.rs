@@ -179,14 +179,6 @@ config_struct!(
     }
 );
 
-// The JavaScript toolchain's own config, for functions that don't receive it.
-config_struct!(
-    #[derive(Default)]
-    pub struct LockConfig {
-        pub package_manager: Option<JavaScriptPackageManager>,
-    }
-);
-
 impl SharedPackageManagerConfig {
     pub fn version_satisfies(&self, req: &str) -> bool {
         let Some(spec) = &self.version else {

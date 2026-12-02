@@ -200,8 +200,8 @@ hard install error. The configs skeleton only gets config globs, lockfiles and m
 **Change:** `PNPM.md` #1 adds `patches/**/*` as a JavaScript toolchain scaffold glob for every
 package manager, which covers npm's default. This plan first proposed reading the
 `patchedDependencies` paths in a `scaffold_docker` configs call instead, which also covers a custom
-`patches-dir`. `JAVASCRIPT.md` #12 adds `scaffold_docker` anyway, so switch to that if custom
-directories come up.
+`patches-dir`. Switch to that if custom directories come up, once `JAVASCRIPT.md` #12's
+`scaffold_docker` (deferred) lands.
 
 **Tests:** add a root `package.json` with an npm 12 patch entry to `PNPM.md` #1's test.
 

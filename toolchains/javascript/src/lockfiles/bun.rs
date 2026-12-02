@@ -1,13 +1,9 @@
 use super::yarn::parse_yarn_lock_content;
 use super::{parse_name_and_version, parse_version_spec};
 #[cfg(feature = "wasm")]
-use crate::config::SharedPackageManagerConfig;
-#[cfg(feature = "wasm")]
 use extism_pdk::*;
 #[cfg(feature = "wasm")]
-use moon_pdk::{
-    ExecCommandInput, HostLogInput, HostLogTarget, exec, host_log, load_toolchain_config,
-};
+use moon_pdk::{ExecCommandInput, HostLogInput, HostLogTarget, exec, host_log};
 use moon_pdk_api::{AnyResult, LockDependency, ParseLockOutput, VirtualPath};
 use serde::Deserialize;
 use starbase_utils::{fs, json, json::JsonValue};
@@ -187,21 +183,10 @@ pub fn parse_bun_lock_content(content: &str, output: &mut ParseLockOutput) -> An
 
 #[cfg(feature = "wasm")]
 pub fn parse_bun_lockb(path: &VirtualPath, output: &mut ParseLockOutput) -> AnyResult<()> {
-    let mut command = ExecCommandInput::pipe("bun", ["bun.lockb"])
-        .cwd(path.parent().expect("file path should have a parent"));
-
-    // Commands run with moon's environment, not the toolchain's, so pin
-    // proto's shim to the configured Bun. Repos without the `bun` toolchain
-    // can't load its config, so ignore the error
-    if let Ok(config) = load_toolchain_config::<SharedPackageManagerConfig>("bun")
-        && let Some(version) = config.version
-    {
-        command
-            .env
-            .insert("PROTO_BUN_VERSION".into(), version.to_string());
-    }
-
-    let error = match exec(command) {
+    let error = match exec(
+        ExecCommandInput::pipe("bun", ["bun.lockb"])
+            .cwd(path.parent().expect("file path should have a parent")),
+    ) {
         Ok(result) if result.exit_code == 0 => {
             return parse_yarn_lock_content(result.stdout.trim(), output);
         }

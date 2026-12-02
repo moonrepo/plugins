@@ -899,21 +899,20 @@ pub fn parse_lock(Json(input): Json<ParseLockInput>) -> FnResult<Json<ParseLockO
         .and_then(|name| name.to_str())
         .unwrap_or_default();
 
+    // TODO: Defer till moon v3
     // moon parses every lockfile that exists and merges them, so a leftover
     // from another package manager would override the real one
-    let config: LockConfig = load_toolchain_config("javascript")?;
-
-    if let Some(package_manager) = config.package_manager {
-        let own_names = package_manager.get_lock_file_names();
-
-        if !own_names.contains(&file_name)
-            && own_names.iter().any(|name| input.root.join(name).exists())
-        {
-            debug!("Skipping {file_name}, as {package_manager} has its own lockfile");
-
-            return Ok(Json(output));
-        }
-    }
+    //     if let Some(package_manager) = config.package_manager {
+    //         let own_names = package_manager.get_lock_file_names();
+    //
+    //         if !own_names.contains(&file_name)
+    //             && own_names.iter().any(|name| input.root.join(name).exists())
+    //         {
+    //             debug!("Skipping {file_name}, as {package_manager} has its own lockfile");
+    //
+    //             return Ok(Json(output));
+    //         }
+    //     }
 
     let result = match Some(file_name) {
         Some("bun.lock") => parse_bun_lock(&input.path, &mut output),

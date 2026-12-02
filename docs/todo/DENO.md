@@ -90,7 +90,8 @@ Test mocks: the Deno install tests in `toolchains/javascript/tests/tier2_test.rs
 | D2 (#13): should projects with only a `deno.json` join the project graph? | **Decided:** yes: alias from `name`, inferred tasks, and edges from `imports` |
 
 Decided and implemented on 2026-11-18, on the `js-audit` branch with `JAVASCRIPT.md` and `BUN.md`.
-The pass covered everything but #10, #12 (D1) and #14, plus #3's `activate_environment`.
+The pass covered everything but #10, #12 (D1) and #14, plus #3's `activate_environment`, which was
+removed again on 2026-12-01.
 
 D1 applies to every toolchain whose tier 2 lives in another toolchain. Node hit it in plugins#96,
 which was closed by deprecating `syncVersionManagerConfig` rather than moving it, so there's no
@@ -167,8 +168,9 @@ which failed with "unexpected argument '--allow-env' found". Deno 2.0.6 fails th
 - [x] Always return the directory `deno install --global` writes to
 - [x] Tests
 - [x] Changelog
-- [x] Add `BUN.md` #1's `activate_environment` to `tools/deno` (decided without a live repro, as a
-      `master` `deno_toolchain` can't load in moon 2.6.4)
+- [ ] Add `BUN.md` #1's `activate_environment` to `tools/deno` (decided without a live repro, as a
+      `master` `deno_toolchain` can't load in moon 2.6.4). **Deferred** with `BUN.md` #1
+      (2026-12-01).
 
 **Problem:** `gather_shared_paths` returns no paths when `globals_dir` resolves
 (`toolchains/deno/src/tier2.rs:20-26`). moon always passes one (moon

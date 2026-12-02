@@ -127,8 +127,8 @@ scaffold globs at the workspace root and in every project root, in both phases (
 and patch-package, so return it for every package manager.
 
 **Not covered:** a custom `patchesDir`, or patch paths outside `patches/`. Reading
-`patchedDependencies` in a `scaffold_docker` root call would cover them, and `JAVASCRIPT.md` #12
-adds `scaffold_docker` anyway.
+`patchedDependencies` in a `scaffold_docker` root call would cover them, once `JAVASCRIPT.md` #12's
+`scaffold_docker` (deferred) lands.
 
 This item also fixes `NPM.md` #4 and `BUN.md` #4, which reproduced the same failure live with
 `npm patch` (npm 12.2.2, `EPATCHNOTFOUND`) and `bun patch` (Bun 1.4.0, "Couldn't find patch

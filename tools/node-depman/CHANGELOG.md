@@ -4,7 +4,7 @@
 
 #### 🚀 Updates
 
-- Nub globals are now also found in its `globalBinDir` setting (`npm_config_global_bin_dir`) and
+- Nub globals are now also found in its `globalBinDir` setting (`NPM_CONFIG_GLOBAL_BIN_DIR`) and
   `$XDG_DATA_HOME/../bin`, where nub v0.9+ links them.
 - Yarn now runs with `YARN_IGNORE_PATH=1`, so the configured version wins over a committed
   `yarnPath`, which `yarn set version` writes. Repos whose `yarnPath` disagrees with their Yarn

@@ -562,7 +562,6 @@ mod node_depman_tool {
             // In nub's order
             let nub_dirs = [
                 "$NPM_CONFIG_GLOBAL_BIN_DIR",
-                "$npm_config_global_bin_dir",
                 "$XDG_BIN_HOME",
                 "$XDG_DATA_HOME/../bin",
                 "$HOME/.local/bin",

@@ -267,9 +267,13 @@ mixed separators on Windows may also be stale once the plugins build against pro
 
 ### #5 Docker scaffold: copy the files that install scripts run (D1)
 
-- [x] Add to the JavaScript toolchain's `scaffold_docker`, for the configs phase (D1), so every
+**Deferred (2026-12-01):** `scaffold_docker` was removed from `js-audit` before release, as it's not
+supported for now. Until then, `docker.scaffold.configsPhaseGlobs` (the Alternative) covers it.
+`get_install_script_args` and its unit test are still in `package_json.rs`.
+
+- [ ] Add to the JavaScript toolchain's `scaffold_docker`, for the configs phase (D1), so every
       package manager gets it (`BUN.md` asked for this)
-- [x] Tests: `copies_files_that_install_scripts_run` and the `get_install_script_args` unit test
+- [ ] Tests: `copies_files_that_install_scripts_run` and the `get_install_script_args` unit test
 
 **Problem:** the only scaffold glob is `*.{js,cjs,mjs}` ("postinstall scripts, etc",
 `toolchains/node/src/tier1.rs:69-72`), which moon applies from the workspace root and each project

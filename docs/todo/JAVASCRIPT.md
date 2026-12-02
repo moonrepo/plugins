@@ -322,8 +322,11 @@ the first project wins. Return each project's own alias, since moon skips aliase
 
 ### #11 A leftover lockfile overrides the real one in task hashes
 
-- [x] Ignore other package managers' lockfiles when the configured one's exists
-- [x] Tests
+**Deferred to moon v3 (2026-12-01):** the check is commented out in `parse_lock`, and its test was
+removed.
+
+- [ ] Ignore other package managers' lockfiles when the configured one's exists
+- [ ] Tests
 
 **Problem:** moon parses every lockfile in `lock_file_names` that exists at the root, and merges
 them with later files winning per package (moon `task_hashing.rs:269-283`, `:340-343`). The list
@@ -351,12 +354,13 @@ under Deno (used).
 
 ### #12 `docker setup` misses workspace members that aren't moon projects
 
-**Done:** also copies a `file:` tarball, and skips the project's or root's own manifest, which moon
-copies.
+**Deferred (2026-12-01):** `scaffold_docker` was removed from `js-audit` before release, as it's not
+supported for now. The removed version also copied a `file:` tarball, and skipped the project's or
+root's own manifest, which moon copies.
 
-- [x] Implement `scaffold_docker` for the configs phase
-- [x] Copy members' manifests and `file:`/`link:` targets
-- [x] Tests
+- [ ] Implement `scaffold_docker` for the configs phase
+- [ ] Copy members' manifests and `file:`/`link:` targets
+- [ ] Tests
 
 **Problem:** the configs skeleton only gets manifests from project roots and the workspace root
 (moon `toolchain_plugin.rs:313-318`). Package managers install every workspace member, and every
@@ -639,7 +643,7 @@ website docs.
   between them through strings, like `parse_manifest_version`.
 - `javascript_toolchain` embeds no proto tool, so it isn't blocked by moon's proto 0.64 release (a
   `master` build loads in moon 2.6.4). Phase 1 changes which tasks are inferred and how (#3–#6),
-  what the sync writes (#7, #9), task hashes (#4, #11) and Docker output (#12, #13), so ship it as
+  what the sync writes (#7, #9), task hashes (#4) and Docker output (#13), so ship it as
   1.4.0 with changelog callouts. Phase 2 changes graph edges (#15) and every task hash (#16), so it
   can follow as 1.5.0. Phase 3 is a patch.
 - `lang_javascript_common` is unpublished. The node, node-depman, Bun and Deno tools pick up #14's

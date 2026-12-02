@@ -12,16 +12,13 @@
 - `workspace:` ranges like `workspace:^1`, `workspace:>=1.0.0` and `workspace:>=1 <2` are now
   supported.
 - Local path dependencies without a protocol, like `"b": "../b"`, are now project dependencies,
-  hashed by their path, and copied by `docker scaffold`, like `file:` ones.
+  hashed by their path, like `file:` ones.
 - `syncProjectWorkspaceDependencies` now replaces a synced `version`, `version-caret`,
   `version-tilde` or peer range once the workspace package's version no longer satisfies it.
 - `syncProjectWorkspaceDependencies` now syncs packages without a `version` for the formats that
   don't need one, and syncs their peers as `*`.
 - `rootPackageDependenciesOnly` now allows local workspace dependencies in projects, like the ones
   that `syncProjectWorkspaceDependencies` writes.
-- `docker scaffold` now copies the `package.json` of workspace members that aren't moon projects,
-  and of local `file:`, `link:` and `portal:` dependencies (or the tarball), into the configs
-  skeleton.
 - `docker prune` now also deletes the `node_modules` of the focused projects and their dependencies,
   as moon v1 did, when `deleteVendorDirectories` is enabled.
 - Inferred npm tasks now end with `--`, so passthrough arguments reach the script instead of npm.
@@ -37,10 +34,6 @@
   can't install `link:` paths. Synced specs change once.
 - `docker scaffold` now copies `patches/`, where `bun patch`, `npm patch`, `pnpm patch` and
   patch-package write patches, into the configs skeleton.
-- `docker scaffold` now copies the files that install scripts run, like `scripts/setup.js` in
-  `"postinstall": "node scripts/setup.js"`, into the configs skeleton, for the `preinstall`,
-  `install`, `postinstall`, `preprepare`, `prepare` and `postprepare` scripts of the workspace root
-  and each member. Before, `docker setup` failed when the script wasn't at a project root.
 - Deno installs in CI now run `deno install --frozen` whenever `deno.lock` exists, so a stale
   lockfile now fails CI installs when `deno.version` is unset or an alias. Before, Deno 2.8 or later
   ran `deno ci`, which rejected `installArgs` like `--allow-scripts`. Production installs in CI now
@@ -125,16 +118,13 @@
   each other. The first one is kept.
 - Fixed projects that share a package name, like examples, being left out of the project graph
   except for one. The first one is still the target for dependencies.
-- Fixed a leftover lockfile from another package manager overriding the configured one's in task
-  hashes. It's now ignored when the configured package manager's own lockfile exists.
 - Fixed a full plugin cache failing `locate_dependencies_root`.
 - Fixed `initialize_toolchain` failing on an unknown `packageManager`, and linking to a page that
   doesn't exist.
 - Fixed lockfile parse errors showing a virtual path instead of the real one.
 - Fixed an empty workspace entry in `bun.lock` panicking while parsing the lockfile.
 - Fixed a `bun.lockb` that `bun` can't read, or a missing `bun`, failing every task hash. It's now
-  skipped with a warning, and `bun` runs with the `bun` toolchain's version, instead of whichever
-  one moon's own `PATH` finds.
+  skipped with a warning.
 - Fixed a version that can't be parsed in `bun.lock`, `deno.lock`, `package-lock.json`,
   `pnpm-lock.yaml`, `yarn.lock` or `package.json` failing every task hash. The version is now
   skipped.

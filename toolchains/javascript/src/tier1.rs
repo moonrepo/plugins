@@ -1,7 +1,6 @@
 use crate::config::*;
 use crate::nub::{NUB_LOCK_NAMES, detect_nub_identity};
-use crate::package_json::{PackageJson, get_install_script_args};
-use crate::tier2::extract_workspace_members_and_catalogs;
+use crate::package_json::PackageJson;
 use crate::yarn::detect_yarn_major;
 use extism_pdk::*;
 use moon_common::path::{is_root_level_source, to_relative_virtual_string};
@@ -11,11 +10,11 @@ use moon_pdk::{
     locate_root, locate_root_many, map_miette_error, parse_toolchain_config_schema, plugin_err,
 };
 use moon_pdk_api::*;
-use nodejs_package_json::{MatchesVersion, Version, VersionProtocol, WorkspaceProtocol};
+use nodejs_package_json::{MatchesVersion, Version, VersionProtocol};
 use schematic::SchemaBuilder;
-use starbase_utils::{fs, glob, json::JsonValue};
+use starbase_utils::{fs, json::JsonValue};
 use std::str::FromStr;
-use toolchain_common::{enable_tracing, resolve_source_path};
+use toolchain_common::enable_tracing;
 
 #[host_fn]
 extern "ExtismHost" {
@@ -482,134 +481,6 @@ pub fn define_docker_metadata(
         ],
         ..Default::default()
     }))
-}
-
-#[plugin_fn]
-pub fn scaffold_docker(
-    Json(input): Json<ScaffoldDockerInput>,
-) -> FnResult<Json<ScaffoldDockerOutput>> {
-    let mut output = ScaffoldDockerOutput::default();
-
-    // Package managers install every workspace member and local directory
-    // dependency, but the configs phase only has the manifests of projects
-    if input.phase != ScaffoldDockerPhase::Configs {
-        return Ok(Json(output));
-    }
-
-    let config =
-        parse_toolchain_config_schema::<JavaScriptToolchainConfig>(input.toolchain_config)?;
-    let source = input
-        .project
-        .as_ref()
-        .map(|project| project.source.as_str())
-        .filter(|source| *source != ".")
-        .unwrap_or_default();
-
-    // Output paths mirror the workspace, starting from the skeleton root
-    let mut output_root = input.output_dir.clone();
-
-    for _ in source.split('/').filter(|part| !part.is_empty()) {
-        if let Some(parent) = output_root.parent() {
-            output_root = parent;
-        }
-    }
-
-    // Workspace relative directories whose manifest is read
-    let mut manifest_dirs = vec![source.to_owned()];
-
-    // Members don't have to be moon projects
-    if input.project.is_none()
-        && let Some(package_manager) = config.package_manager
-        && let Some(members) =
-            extract_workspace_members_and_catalogs(package_manager, &input.input_dir)?
-    {
-        let mut globs = members
-            .iter()
-            .map(|member| match member.strip_prefix('!') {
-                Some(member) => format!("!{}/package.json", member.trim_end_matches('/')),
-                None => format!("{}/package.json", member.trim_end_matches('/')),
-            })
-            .collect::<Vec<_>>();
-        globs.push("!**/node_modules/**".into());
-
-        for file in glob::walk_files(&input.input_dir, &globs)? {
-            if let Some(dir) = file
-                .parent()
-                .and_then(|dir| dir.strip_prefix(&input.input_dir).ok())
-            {
-                manifest_dirs.push(dir.to_string_lossy().into_owned());
-            }
-        }
-    }
-
-    let mut copy_paths = vec![];
-
-    for dir in &manifest_dirs {
-        // moon copies the project's or root's own manifest
-        if dir != source {
-            copy_paths.push(format!("{dir}/package.json"));
-        }
-
-        let package =
-            PackageJson::load(input.context.workspace_root.join(dir).join("package.json"))?;
-
-        // Files that install scripts run, like `node scripts/setup.js`.
-        // Arguments that aren't files, like bin names, aren't copied.
-        if let Some(scripts) = &package.scripts {
-            for arg in get_install_script_args(scripts) {
-                if let Some(target) = resolve_source_path(dir, arg)
-                    && !target.split('/').any(|part| part == "node_modules")
-                {
-                    copy_paths.push(target);
-                }
-            }
-        }
-
-        // Local directory and tarball dependencies, like `file:../lib`
-        for deps in [
-            &package.dependencies,
-            &package.dev_dependencies,
-            &package.optional_dependencies,
-            &package.peer_dependencies,
-        ]
-        .into_iter()
-        .flatten()
-        {
-            for version in deps.values() {
-                let path = match version {
-                    VersionProtocol::File(path)
-                    | VersionProtocol::Link(path)
-                    | VersionProtocol::Path(path)
-                    | VersionProtocol::Portal(path)
-                    | VersionProtocol::Workspace(WorkspaceProtocol::File(path)) => path,
-                    _ => continue,
-                };
-
-                if let Some(target) = resolve_source_path(dir, &path.to_string_lossy()) {
-                    let target_path = input.context.workspace_root.join(&target);
-
-                    if target_path.is_dir() {
-                        copy_paths.push(format!("{target}/package.json"));
-                    } else if target_path.is_file() {
-                        copy_paths.push(target);
-                    }
-                }
-            }
-        }
-    }
-
-    for path in copy_paths {
-        let path = path.trim_start_matches('/');
-        let file = input.context.workspace_root.join(path);
-        let copy = output_root.join(path);
-
-        if file.is_file() && !copy.exists() {
-            fs::copy_file(&file, &copy)?;
-            output.copied_files.push(copy);
-        }
-    }
-
-    Ok(Json(output))
 }
 
 #[plugin_fn]
