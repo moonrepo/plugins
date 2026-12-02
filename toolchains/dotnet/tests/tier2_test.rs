@@ -551,11 +551,15 @@ mod dotnet_toolchain_tier2 {
             assert!(output.dedupe_command.is_none());
         }
 
-        async fn create_ci_toolchain(sandbox: &MoonWasmSandbox) -> ToolchainTestWrapper {
+        // Set either way, as the sandbox otherwise detects CI from the host.
+        async fn create_toolchain_in_ci(
+            sandbox: &MoonWasmSandbox,
+            ci: bool,
+        ) -> ToolchainTestWrapper {
             sandbox
                 .create_toolchain_with_config("dotnet", |config| {
                     config.host_environment(HostEnvironment {
-                        ci: true,
+                        ci,
                         ..Default::default()
                     });
                 })
@@ -565,7 +569,7 @@ mod dotnet_toolchain_tier2 {
         #[tokio::test(flavor = "multi_thread")]
         async fn locked_mode_when_lockfile_present_in_ci() {
             let sandbox = create_moon_sandbox("locked");
-            let plugin = create_ci_toolchain(&sandbox).await;
+            let plugin = create_toolchain_in_ci(&sandbox, true).await;
 
             let output = plugin
                 .install_dependencies(InstallDependenciesInput {
@@ -585,7 +589,7 @@ mod dotnet_toolchain_tier2 {
         #[tokio::test(flavor = "multi_thread")]
         async fn no_locked_mode_outside_ci() {
             let sandbox = create_moon_sandbox("locked");
-            let plugin = sandbox.create_toolchain("dotnet").await;
+            let plugin = create_toolchain_in_ci(&sandbox, false).await;
 
             let output = plugin
                 .install_dependencies(InstallDependenciesInput {
@@ -633,7 +637,7 @@ mod dotnet_toolchain_tier2 {
                 r#"{"version": 1, "dependencies": {}}"#,
             );
 
-            let plugin = create_ci_toolchain(&sandbox).await;
+            let plugin = create_toolchain_in_ci(&sandbox, true).await;
 
             let output = plugin
                 .install_dependencies(InstallDependenciesInput {
