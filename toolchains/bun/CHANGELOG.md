@@ -5,6 +5,14 @@
 #### 🚀 Updates
 
 - Panics now report their message, instead of an `unreachable` WASM trap error.
+- `.bumrc` and `.bun-version` are now config files, so they're copied into the Docker configs
+  skeleton.
+
+#### 🐞 Fixes
+
+- Fixed the default Docker image for a version bound being the oldest allowed version, like
+  `oven/bun:1.2.0` for `>=1.2.0`, or one that doesn't exist, like `oven/bun:2` for `<2`. It's now
+  `oven/bun:latest`.
 
 ## 1.0.5
 

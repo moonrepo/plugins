@@ -12,11 +12,6 @@ use starbase_utils::fs;
 use std::collections::HashMap;
 use tool_common::{append_env_bin_dir, enable_tracing, load_git_tags};
 
-#[host_fn]
-extern "ExtismHost" {
-    fn exec_command(input: Json<ExecCommandInput>) -> Json<ExecCommandOutput>;
-}
-
 static NAME: &str = "Bun";
 
 #[plugin_fn]

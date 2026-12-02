@@ -327,7 +327,6 @@ pub fn locate_executables(
         // Bins go in the root's `bin` dir, unless the root already is one (v2.2.11+)
         globals_lookup_dirs: vec![
             append_env_bin_dir("DENO_INSTALL_ROOT")?,
-            append_env_bin_dir("DENO_HOME")?,
             "$HOME/.deno/bin".into(),
         ],
         ..Default::default()
