@@ -1,5 +1,8 @@
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer};
 use std::collections::BTreeMap;
+use toolchain_common::debug;
+
+type Targets = BTreeMap<String, BTreeMap<String, NugetLockEntry>>;
 
 /// A NuGet `packages.lock.json` file.
 ///
@@ -10,8 +13,33 @@ pub struct NugetLockFile {
     #[serde(default)]
     pub version: u32,
 
-    #[serde(default)]
-    pub dependencies: BTreeMap<String, BTreeMap<String, NugetLockEntry>>,
+    #[serde(default, deserialize_with = "skip_invalid_entries")]
+    pub dependencies: Targets,
+}
+
+// ADR-0008.5: Skip an entry that can't be parsed, instead of failing the whole lockfile
+fn skip_invalid_entries<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Targets, D::Error> {
+    let targets =
+        BTreeMap::<String, BTreeMap<String, serde_json::Value>>::deserialize(deserializer)?;
+
+    Ok(targets
+        .into_iter()
+        .map(|(target, entries)| {
+            let entries = entries
+                .into_iter()
+                .filter_map(|(name, entry)| {
+                    serde_json::from_value(entry)
+                        .inspect_err(|error| {
+                            debug!("Skipping {name} ({target}) in packages.lock.json: {error}")
+                        })
+                        .ok()
+                        .map(|entry| (name, entry))
+                })
+                .collect();
+
+            (target, entries)
+        })
+        .collect())
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -92,6 +120,27 @@ mod tests {
         let project = &net8["App"];
         assert_eq!(project.dep_type, "Project");
         assert!(project.resolved.is_none());
+    }
+
+    #[test]
+    fn skips_entries_that_cant_be_parsed() {
+        let lock = parse_lock_file(
+            r#"{
+              "version": 1,
+              "dependencies": {
+                "net8.0": {
+                  "Broken": { "type": null, "resolved": 13 },
+                  "Newtonsoft.Json": { "type": "Direct", "resolved": "13.0.3" }
+                }
+              }
+            }"#,
+        )
+        .unwrap();
+
+        let net8 = &lock.dependencies["net8.0"];
+
+        assert!(!net8.contains_key("Broken"));
+        assert_eq!(net8["Newtonsoft.Json"].resolved.as_deref(), Some("13.0.3"));
     }
 
     #[test]

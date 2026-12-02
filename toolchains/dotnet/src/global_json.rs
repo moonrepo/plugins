@@ -15,6 +15,7 @@
 //! proto's version model for no gain.
 
 use serde::Deserialize;
+use starbase_utils::json;
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -126,10 +127,16 @@ pub struct SdkRequirement {
     pub allow_prerelease: bool,
 }
 
+/// The dotnet host allows comments in `global.json`, which `json::parse`
+/// strips. A file that still can't be parsed counts as declaring nothing.
+fn parse_file(content: &str) -> Option<GlobalJsonFile> {
+    json::parse(content).ok()
+}
+
 /// Parse the `sdk` block of a `global.json`. Returns `None` when the file
 /// declares no SDK version. There is nothing to satisfy then.
 pub fn parse_sdk_requirement(content: &str) -> Option<SdkRequirement> {
-    let file: GlobalJsonFile = serde_json::from_str(content).ok()?;
+    let file = parse_file(content)?;
     let sdk = file.sdk?;
     let version = sdk.version?;
     let parsed = SdkVersion::parse(&version)?;
@@ -150,8 +157,7 @@ pub fn parse_sdk_requirement(content: &str) -> Option<SdkRequirement> {
 /// the project through `--project` and rejects a positional path, while
 /// classic VSTest mode is the exact opposite. Verified against SDK 10.0.201.
 pub fn selects_test_platform(content: &str) -> bool {
-    serde_json::from_str::<GlobalJsonFile>(content)
-        .ok()
+    parse_file(content)
         .and_then(|file| file.test?.runner)
         .is_some_and(|runner| runner.eq_ignore_ascii_case("Microsoft.Testing.Platform"))
 }
@@ -243,6 +249,18 @@ mod tests {
         assert_eq!(requirement.version, "10.0.301");
         assert_eq!(requirement.roll_forward, RollForward::Major);
         assert!(requirement.allow_prerelease);
+    }
+
+    #[test]
+    fn allows_comments() {
+        let content = r#"{
+          // Pinned for CI
+          "sdk": { "version": "10.0.301" /* any band */, "rollForward": "latestFeature" },
+          "test": { "runner": "Microsoft.Testing.Platform" }
+        }"#;
+
+        assert_eq!(parse_sdk_requirement(content).unwrap().version, "10.0.301");
+        assert!(selects_test_platform(content));
     }
 
     #[test]

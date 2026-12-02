@@ -1,4 +1,6 @@
 use crate::config::DotnetToolchainConfig;
+use crate::docker::get_sdk_image_tag;
+use crate::tier2_env::configured_version;
 use extism_pdk::*;
 use moon_config::LanguageType;
 use moon_pdk_api::*;
@@ -68,14 +70,16 @@ pub fn initialize_toolchain(
 
 #[plugin_fn]
 pub fn define_docker_metadata(
-    Json(_): Json<DefineDockerMetadataInput>,
+    Json(input): Json<DefineDockerMetadataInput>,
 ) -> FnResult<Json<DefineDockerMetadataOutput>> {
+    let version = configured_version(&input.toolchain_config);
+    let global_json = fs::read_file(input.context.workspace_root.join("global.json")).ok();
+
     Ok(Json(DefineDockerMetadataOutput {
-        // Intentionally not derived from the configured `version`: doing so
-        // would mean reading toolchain config here to pick an image tag, which
-        // is a product decision rather than a default. `version` is honoured
-        // where it matters. Tier 3 installs exactly that SDK.
-        default_image: Some("mcr.microsoft.com/dotnet/sdk:latest".into()),
+        default_image: Some(format!(
+            "mcr.microsoft.com/dotnet/sdk:{}",
+            get_sdk_image_tag(version.as_ref(), global_json.as_deref())
+        )),
         scaffold_globs: vec![
             "**/*.{csproj,fsproj,vbproj}".into(),
             "**/*.proj".into(),
@@ -86,7 +90,11 @@ pub fn define_docker_metadata(
             "**/{nuget,NuGet}.{config,Config}".into(),
             "**/packages.lock.json".into(),
             "**/packages.*.lock.json".into(),
-            "global.json".into(),
+            "**/global.json".into(),
+            // `setup_environment` restores local tools from these, which
+            // `moon docker setup` runs before sources are copied.
+            "**/.config/dotnet-tools.json".into(),
+            "**/dotnet-tools.json".into(),
             // bin/obj contain generated *.props (obj/*.nuget.g.props) and
             // must never end up in the restore layer.
             "!**/bin/**".into(),
@@ -95,27 +103,7 @@ pub fn define_docker_metadata(
     }))
 }
 
-#[plugin_fn]
-pub fn prune_docker(Json(input): Json<PruneDockerInput>) -> FnResult<Json<PruneDockerOutput>> {
-    let mut output = PruneDockerOutput::default();
-
-    let mut roots = vec![input.root.clone()];
-
-    for project in &input.projects {
-        roots.push(input.context.get_project_root(project));
-    }
-
-    for root in roots {
-        for dir_name in ["bin", "obj"] {
-            let dir = root.join(dir_name);
-
-            if dir.exists() {
-                fs::remove_dir_all(&dir)?;
-
-                output.changed_files.push(dir);
-            }
-        }
-    }
-
-    Ok(Json(output))
-}
+// No `prune_docker`. NuGet packages live in a global cache outside the
+// repository, so there's no vendor directory to delete. `moon docker prune` runs
+// after the build task, and deleting `bin` and `obj` there removed the build
+// output and restore assets the start stage needs.

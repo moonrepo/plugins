@@ -1,5 +1,6 @@
 pub mod config;
 pub mod discovery;
+pub mod docker;
 pub mod eval_cache;
 pub mod global_json;
 pub mod infer_tasks;

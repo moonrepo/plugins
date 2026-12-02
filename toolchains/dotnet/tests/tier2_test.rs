@@ -11,7 +11,9 @@
 
 use moon_config::DependencyScope;
 use moon_pdk_api::*;
-use moon_pdk_test_utils::{create_empty_moon_sandbox, create_moon_sandbox};
+use moon_pdk_test_utils::{
+    MoonWasmSandbox, ToolchainTestWrapper, create_empty_moon_sandbox, create_moon_sandbox,
+};
 use serde_json::json;
 
 mod dotnet_toolchain_tier2 {
@@ -41,7 +43,7 @@ mod dotnet_toolchain_tier2 {
         // path as the only member, so every project *below* a solution root counts
         // as neither root nor member, and moon skips `install_dependencies` and
         // `setup_environment` for it entirely: nothing gets restored, and the
-        // inferred `build --no-restore` then fails on a missing assets file.
+        // inferred `test --no-restore` then fails on a missing assets file.
         #[tokio::test(flavor = "multi_thread")]
         async fn claims_every_project_below_the_root_as_a_member() {
             let sandbox = create_moon_sandbox("locate");
@@ -242,7 +244,6 @@ mod dotnet_toolchain_tier2 {
                 Some(moon_config::PartialTaskArgs::List(vec![
                     "dotnet".into(),
                     "build".into(),
-                    "--no-restore".into(),
                     "--no-dependencies".into(),
                     "-c".into(),
                     "Debug".into(),
@@ -550,10 +551,25 @@ mod dotnet_toolchain_tier2 {
             assert!(output.dedupe_command.is_none());
         }
 
+        // Set either way, as the sandbox otherwise detects CI from the host.
+        async fn create_toolchain_in_ci(
+            sandbox: &MoonWasmSandbox,
+            ci: bool,
+        ) -> ToolchainTestWrapper {
+            sandbox
+                .create_toolchain_with_config("dotnet", |config| {
+                    config.host_environment(HostEnvironment {
+                        ci,
+                        ..Default::default()
+                    });
+                })
+                .await
+        }
+
         #[tokio::test(flavor = "multi_thread")]
-        async fn locked_mode_when_lockfile_present() {
+        async fn locked_mode_when_lockfile_present_in_ci() {
             let sandbox = create_moon_sandbox("locked");
-            let plugin = sandbox.create_toolchain("dotnet").await;
+            let plugin = create_toolchain_in_ci(&sandbox, true).await;
 
             let output = plugin
                 .install_dependencies(InstallDependenciesInput {
@@ -571,6 +587,49 @@ mod dotnet_toolchain_tier2 {
         }
 
         #[tokio::test(flavor = "multi_thread")]
+        async fn no_locked_mode_outside_ci() {
+            let sandbox = create_moon_sandbox("locked");
+            let plugin = create_toolchain_in_ci(&sandbox, false).await;
+
+            let output = plugin
+                .install_dependencies(InstallDependenciesInput {
+                    root: VirtualPath::new(sandbox.path()),
+                    toolchain_config: json!({}),
+                    ..Default::default()
+                })
+                .await;
+
+            // Locally, restore updates the lock file after a dependency changes,
+            // instead of failing with NU1004.
+            let command = output.install_command.unwrap().command;
+            assert_eq!(command.args, vec!["restore".to_string()]);
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn names_the_only_solution_file() {
+            let sandbox = create_moon_sandbox("locate");
+            sandbox.create_file("Other.csproj", "<Project />");
+
+            let plugin = sandbox.create_toolchain("dotnet").await;
+
+            let output = plugin
+                .install_dependencies(InstallDependenciesInput {
+                    root: VirtualPath::new(sandbox.path()),
+                    toolchain_config: json!({}),
+                    ..Default::default()
+                })
+                .await;
+
+            // MSBuild can't pick between a solution and a project file with
+            // another name (MSB1011).
+            let command = output.install_command.unwrap().command;
+            assert_eq!(
+                command.args,
+                vec!["restore".to_string(), "Root.sln".to_string()]
+            );
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
         async fn locked_mode_with_alternate_lock_name() {
             let sandbox = create_empty_moon_sandbox();
             sandbox.create_file(
@@ -578,7 +637,7 @@ mod dotnet_toolchain_tier2 {
                 r#"{"version": 1, "dependencies": {}}"#,
             );
 
-            let plugin = sandbox.create_toolchain("dotnet").await;
+            let plugin = create_toolchain_in_ci(&sandbox, true).await;
 
             let output = plugin
                 .install_dependencies(InstallDependenciesInput {
@@ -785,10 +844,8 @@ mod dotnet_toolchain_tier2 {
                 ))]
             );
 
-            // The label is the on-disk cache key, so it must stay stable:
-            // moon compares the fingerprint stored under it, and the manifest's
-            // content hash reaches that fingerprint through `inputs` above.
-            // A key that moved with the content would never find its own entry.
+            // The label is the on-disk cache key for the command's own
+            // fingerprint, so it must stay stable.
             let label = command.label.clone().unwrap();
             assert_eq!(label, "dotnet tool restore");
 
@@ -807,6 +864,37 @@ mod dotnet_toolchain_tier2 {
 
             assert_eq!(edited.commands[0].label, Some(label));
             assert_eq!(edited.commands[0].inputs, command.inputs);
+
+            // moon skips the action while the returned commands are unchanged,
+            // and `inputs` only carries the manifest's path, so the command has
+            // to change with the manifest's content.
+            assert_ne!(edited.commands[0].command.env, command.command.env);
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn finds_a_manifest_outside_a_config_dir() {
+            let sandbox = create_moon_sandbox("projects");
+            sandbox.create_file(
+                "dotnet-tools.json",
+                r#"{"version": 1, "isRoot": true, "tools": {}}"#,
+            );
+
+            let plugin = sandbox.create_toolchain("dotnet").await;
+
+            let output = plugin
+                .setup_environment(SetupEnvironmentInput {
+                    root: VirtualPath::new(sandbox.path()),
+                    toolchain_config: json!({}),
+                    ..Default::default()
+                })
+                .await;
+
+            assert_eq!(
+                output.commands[0].inputs,
+                vec![CacheInput::FileHash(VirtualPath::new(
+                    "/workspace/dotnet-tools.json"
+                ))]
+            );
         }
 
         #[tokio::test(flavor = "multi_thread")]
@@ -1274,6 +1362,40 @@ mod dotnet_toolchain_tier2 {
     // which is unsound in these multi-threaded tests.
     mod extend_task_command {
         use super::*;
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn prefers_the_configured_versions_install() {
+            let sandbox = create_empty_moon_sandbox();
+            let exe = if cfg!(windows) {
+                "dotnet.exe"
+            } else {
+                "dotnet"
+            };
+
+            for version in ["8.0.404", "10.0.100"] {
+                sandbox.create_file(format!(".proto/tools/dotnet/{version}/{exe}").as_str(), "");
+                sandbox.create_file(
+                    format!(".proto/tools/dotnet/{version}/sdk/{version}/dotnet.dll").as_str(),
+                    "",
+                );
+            }
+
+            let plugin = sandbox.create_toolchain("dotnet").await;
+
+            // moon installs the configured SDK and puts it on PATH, but this
+            // function's env and paths come first, so another SDK here would
+            // run the task under it.
+            let output = plugin
+                .extend_task_command(ExtendTaskCommandInput {
+                    toolchain_config: json!({ "version": "8.0" }),
+                    ..Default::default()
+                })
+                .await;
+
+            let root = output.env.get("DOTNET_ROOT").expect("DOTNET_ROOT not set");
+
+            assert!(root.ends_with("8.0.404"), "{root}");
+        }
 
         #[tokio::test(flavor = "multi_thread")]
         async fn falls_back_to_home_dotnet_when_sdk_layout_present() {

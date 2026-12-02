@@ -56,6 +56,27 @@ mod dotnet_tool {
     }
 
     #[tokio::test(flavor = "multi_thread")]
+    async fn includes_sdks_only_listed_as_a_releases_main_sdk() {
+        let sandbox = create_empty_proto_sandbox();
+        let plugin = sandbox.create_plugin("dotnet-test").await;
+
+        let output = plugin.load_versions(LoadVersionsInput::default()).await;
+        let versions = output
+            .versions
+            .iter()
+            .map(|version| version.to_string())
+            .collect::<Vec<_>>();
+
+        // Releases before 3.0 often have no `sdks[]`.
+        for version in ["2.2.105", "2.1.402", "1.1.14"] {
+            assert!(
+                versions.iter().any(|v| v == version),
+                "expected {version} in the loaded versions"
+            );
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
     async fn includes_prereleases() {
         let sandbox = create_empty_proto_sandbox();
         let plugin = sandbox.create_plugin("dotnet-test").await;

@@ -183,12 +183,10 @@ fn command(verb: &str, project_file: Option<&str>, extra_args: &[&str]) -> Parti
     PartialTaskArgs::List(list)
 }
 
-/// Pin the evaluated `Configuration` on cacheable commands. `dotnet build`
-/// defaults to Debug but `dotnet publish` defaults to Release (.NET 8+), so
-/// without an explicit `-c` a `publish --no-build` would look for outputs a
-/// `build` never produced. Passing the configuration the evaluation itself
-/// saw keeps every command consistent with the evaluated output paths,
-/// including repos that set `Configuration` in `Directory.Build.props`.
+/// Pin the evaluated `Configuration` on `build` and `test`, so `test
+/// --no-build` finds what `build` produced, and `build` writes to the
+/// evaluated output paths, including in repos that set `Configuration` in
+/// `Directory.Build.props`.
 fn pin_configuration(command: &mut PartialTaskArgs, configuration: &str) {
     if configuration.is_empty() {
         return;
@@ -269,8 +267,11 @@ fn apply_outputs(task: &mut PartialTaskConfig, outputs: Option<String>) -> AnyRe
 /// - `publish` for single-TFM `Exe`/`WinExe` non-test projects, since
 ///   multi-TFM `dotnet publish` requires an explicit `-f`.
 ///
-/// `restore` is not a task. moon models it as the install-dependencies action,
-/// which runs before tasks, hence `--no-restore` everywhere.
+/// `restore` is not a task. `build` restores incrementally itself: moon runs
+/// `dotnet restore` as the install-dependencies action, but can't tell when a
+/// project file's package references change, as project files have variable
+/// names and lock files sit next to them. The other tasks run after `build`,
+/// hence `--no-restore` there.
 pub fn infer_tasks(
     setting: &InferTasksSetting,
     inputs: &InferInputs,
@@ -315,7 +316,7 @@ pub fn infer_tasks(
     let configuration = evaluation.property("Configuration");
 
     if wants("build") {
-        let mut build_command = command("build", file, &["--no-restore", "--no-dependencies"]);
+        let mut build_command = command("build", file, &["--no-dependencies"]);
         pin_configuration(&mut build_command, configuration);
 
         let mut task = PartialTaskConfig {
@@ -395,25 +396,20 @@ pub fn infer_tasks(
     }
 
     if is_exe && is_single_tfm && wants("publish") {
-        let mut publish_command = command("publish", file, &["--no-build", "--no-restore"]);
-        pin_configuration(&mut publish_command, configuration);
-
+        // Like `dotnet publish` itself: no `-c` and no `--no-build`, so the SDK
+        // picks Release on .NET 8+ (`PublishRelease`) and builds it, instead of
+        // publishing the `build` task's Debug output. Where that lands isn't
+        // known from this evaluation, so the task runs uncached. `build` still
+        // runs first, as it restores, which `--no-restore` relies on.
         let mut task = PartialTaskConfig {
-            command: Some(publish_command),
+            command: Some(command("publish", file, &["--no-restore"])),
             deps: Some(vec![parse_optional_target("~:build")?]),
-            description: Some("Publishes the built application. (inferred)".into()),
+            description: Some("Publishes the application. (inferred)".into()),
             inputs: Some(hash_inputs),
             ..Default::default()
         };
 
-        apply_outputs(
-            &mut task,
-            resolve_output_path(
-                evaluation.property("PublishDir"),
-                inputs.project_dir,
-                inputs.workspace_dir,
-            ),
-        )?;
+        apply_outputs(&mut task, None)?;
 
         tasks.insert(Id::raw("publish"), task);
     }

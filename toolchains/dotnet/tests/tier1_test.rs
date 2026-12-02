@@ -1,5 +1,5 @@
 use moon_pdk_api::*;
-use moon_pdk_test_utils::create_empty_moon_sandbox;
+use moon_pdk_test_utils::{MoonWasmSandbox, create_empty_moon_sandbox};
 use serde_json::json;
 
 mod dotnet_toolchain_tier1 {
@@ -56,6 +56,22 @@ mod dotnet_toolchain_tier1 {
     mod define_docker_metadata {
         use super::*;
 
+        async fn default_image(
+            sandbox: &MoonWasmSandbox,
+            toolchain_config: serde_json::Value,
+        ) -> String {
+            let plugin = sandbox.create_toolchain("dotnet").await;
+
+            plugin
+                .define_docker_metadata(DefineDockerMetadataInput {
+                    toolchain_config,
+                    ..Default::default()
+                })
+                .await
+                .default_image
+                .unwrap()
+        }
+
         #[tokio::test(flavor = "multi_thread")]
         async fn docker_metadata_defaults() {
             let sandbox = create_empty_moon_sandbox();
@@ -72,75 +88,49 @@ mod dotnet_toolchain_tier1 {
                 output.default_image.unwrap(),
                 "mcr.microsoft.com/dotnet/sdk:latest"
             );
-            assert!(
-                output
-                    .scaffold_globs
-                    .contains(&"**/*.{csproj,fsproj,vbproj}".to_string())
-            );
-            assert!(
-                output
-                    .scaffold_globs
-                    .contains(&"**/packages.lock.json".to_string())
-            );
-            assert!(output.scaffold_globs.contains(&"**/*.targets".to_string()));
-            assert!(
-                output
-                    .scaffold_globs
-                    .contains(&"**/packages.*.lock.json".to_string())
-            );
-        }
-    }
 
-    mod prune_docker {
-        use super::*;
+            for glob in [
+                "**/*.{csproj,fsproj,vbproj}",
+                "**/packages.lock.json",
+                "**/packages.*.lock.json",
+                "**/*.targets",
+                "**/global.json",
+                // `moon docker setup` restores local tools from these.
+                "**/.config/dotnet-tools.json",
+                "**/dotnet-tools.json",
+            ] {
+                assert!(
+                    output.scaffold_globs.contains(&glob.to_string()),
+                    "missing {glob}"
+                );
+            }
+        }
 
         #[tokio::test(flavor = "multi_thread")]
-        async fn removes_bin_and_obj_dirs() {
+        async fn tags_the_image_with_the_configured_version() {
             let sandbox = create_empty_moon_sandbox();
-            sandbox.create_file("app/bin/Debug/x.dll", "");
-            sandbox.create_file("app/obj/project.assets.json", "");
-            sandbox.create_file("app/keep.cs", "");
-
-            let plugin = sandbox.create_toolchain("dotnet").await;
-
-            let output = plugin
-                .prune_docker(PruneDockerInput {
-                    projects: vec![moon_pdk_api::ProjectFragment {
-                        id: Id::raw("app"),
-                        source: "app".into(),
-                        ..Default::default()
-                    }],
-                    root: VirtualPath::new(sandbox.path()),
-                    ..Default::default()
-                })
-                .await;
-
-            assert!(!sandbox.path().join("app/bin").exists());
-            assert!(!sandbox.path().join("app/obj").exists());
-            assert!(sandbox.path().join("app/keep.cs").exists());
 
             assert_eq!(
-                output.changed_files,
-                vec![
-                    VirtualPath::new("/workspace/app/bin"),
-                    VirtualPath::new("/workspace/app/obj"),
-                ]
+                default_image(&sandbox, json!({ "version": "8.0.404" })).await,
+                "mcr.microsoft.com/dotnet/sdk:8.0.404"
+            );
+            // The image has no major-only tags.
+            assert_eq!(
+                default_image(&sandbox, json!({ "version": "8" })).await,
+                "mcr.microsoft.com/dotnet/sdk:8.0"
             );
         }
 
         #[tokio::test(flavor = "multi_thread")]
-        async fn does_nothing_without_bin_obj() {
+        async fn tags_the_image_with_the_global_json_pin() {
             let sandbox = create_empty_moon_sandbox();
-            let plugin = sandbox.create_toolchain("dotnet").await;
+            sandbox.create_file("global.json", r#"{"sdk": {"version": "8.0.404"}}"#);
 
-            let output = plugin
-                .prune_docker(PruneDockerInput {
-                    root: VirtualPath::new(sandbox.path()),
-                    ..Default::default()
-                })
-                .await;
-
-            assert!(output.changed_files.is_empty());
+            // `latest` can't satisfy the host's default, band-locked policy.
+            assert_eq!(
+                default_image(&sandbox, json!({})).await,
+                "mcr.microsoft.com/dotnet/sdk:8.0.404"
+            );
         }
     }
 }

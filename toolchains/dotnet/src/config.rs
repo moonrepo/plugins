@@ -78,16 +78,17 @@ config_struct!(
         /// - `publish` for single-target-framework `Exe`/`WinExe`. Multi-TFM
         ///   projects get none, since `dotnet publish` needs an explicit `-f`.
         ///
-        /// Never inferred: `pack`, `watch`, `clean`, and `restore`. moon models
-        /// restore as the install-dependencies action instead, which is why the
-        /// inferred commands all pass `--no-restore`.
+        /// Never inferred: `pack`, `watch`, `clean`, and `restore`. `build`
+        /// restores incrementally itself, since moon can't tell when a project
+        /// file's package references change. The others pass `--no-restore`, as
+        /// they run after it.
         ///
         /// A task of the same id in a project's own `moon.yml` replaces the
         /// inferred one.
         ///
         /// An id coming from an inherited task file is different: moon merges
         /// the two and appends the args, which produces a command like
-        /// `dotnet build -c Release build --no-restore`. Scope the task file
+        /// `dotnet build -c Release build --no-dependencies`. Scope the task file
         /// away from .NET projects to avoid it, which is one edit for the whole
         /// workspace:
         ///
@@ -109,12 +110,12 @@ config_struct!(
         ///       build: 'build-custom'
         /// ```
         ///
-        /// Inferred commands pin the evaluated `Configuration` with `-c`, since
-        /// `dotnet publish` defaults to Release on .NET 8+ while `build`
-        /// defaults to Debug and `--no-build` needs them to agree. Task outputs
-        /// come from the evaluated `BaseOutputPath`/`PublishDir`. A path
-        /// resolving outside the workspace makes the task run uncached rather
-        /// than cache the wrong directory.
+        /// `build` and `test` pin the evaluated `Configuration` with `-c`, so
+        /// `test --no-build` finds what `build` produced. `publish` doesn't, so
+        /// like `dotnet publish` it builds Release on .NET 8+, and runs uncached,
+        /// as its output path depends on that choice. `build`'s outputs come from
+        /// the evaluated `BaseOutputPath`. A path resolving outside the workspace
+        /// makes the task run uncached rather than cache the wrong directory.
         ///
         /// Defaults to `true`.
         pub infer_tasks: InferTasksSetting,
@@ -122,9 +123,10 @@ config_struct!(
         /// Additional arguments appended to `dotnet restore`, which moon runs as
         /// its install-dependencies action rather than as a task.
         ///
-        /// `--locked-mode` is added automatically when a `packages.lock.json` (or
-        /// a `packages.<project>.lock.json`) is found, so it does not need to be
-        /// passed here.
+        /// In CI, `--locked-mode` is added automatically when a
+        /// `packages.lock.json` (or a `packages.<project>.lock.json`) is found, so
+        /// it does not need to be passed here. When the dependencies root holds
+        /// several solution files, pass the one to restore, like `['App.slnx']`.
         pub restore_args: Vec<String>,
 
         /// Additional MSBuild properties applied to every evaluation behind

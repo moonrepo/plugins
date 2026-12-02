@@ -5,7 +5,7 @@
 //! project's `ProjectReference` items onto moon project ids and infer its tasks.
 
 use crate::config::DotnetToolchainConfig;
-use crate::discovery::{find_lock_files, find_project_files};
+use crate::discovery::{find_config_files, find_lock_files, find_project_files, walk_up};
 use crate::eval_cache::write_eval_cache;
 use crate::infer_tasks::{InferInputs, infer_tasks};
 use crate::msbuild::{
@@ -13,7 +13,8 @@ use crate::msbuild::{
     is_sdk_resolution_failure, longest_suffix_match, normalize_path_key,
 };
 use crate::tier2_env::{
-    build_eval_env, find_sdk_requirement, sdk_install_configured, uses_test_platform_runner,
+    build_eval_env, configured_version, find_sdk_requirement, sdk_install_configured,
+    uses_test_platform_runner,
 };
 use extism_pdk::*;
 use moon_config::DependencyScope;
@@ -120,6 +121,7 @@ fn resolve_reference<'index>(
 /// different SDKs run to run.
 fn batch_eval_env(
     config: &DotnetToolchainConfig,
+    version: Option<&UnresolvedVersionSpec>,
     input: &ExtendProjectGraphInput,
     indexes: &ProjectIndexes,
 ) -> AnyResult<EvalEnv> {
@@ -137,7 +139,7 @@ fn batch_eval_env(
         input.context.workspace_root.join(&eval_prefix)
     };
 
-    build_eval_env(config, eval_dir, &input.context.workspace_root)
+    build_eval_env(config, version, eval_dir, &input.context.workspace_root)
 }
 
 /// Pass 2: evaluate every project in a single batched MSBuild invocation (one
@@ -327,11 +329,9 @@ fn extend_one_project(
         if ctx.config.infer_dependencies {
             for reference in evaluation.project_reference_paths() {
                 let Some(dep_id) = resolve_reference(ctx.indexes, &reference) else {
-                    host_log!(
-                        debug,
-                        "Project <id>{}</id> references {} which is outside the moon workspace; skipping",
-                        id,
-                        reference
+                    // ADR-0008.6
+                    debug!(
+                        "Skipping the reference from project {id} to {reference}, as it's outside the moon workspace"
                     );
                     continue;
                 };
@@ -424,6 +424,7 @@ pub fn extend_project_graph(
     // Read before the config is taken below, since moon merges its own
     // `version:` setting into the same object.
     let install_configured = sdk_install_configured(&input.toolchain_config);
+    let version = configured_version(&input.toolchain_config);
 
     // Taken rather than moved out, so `input` stays whole for the helpers below.
     let config = parse_toolchain_config::<DotnetToolchainConfig>(std::mem::take(
@@ -449,7 +450,7 @@ pub fn extend_project_graph(
     // machine. Erroring here would fail the whole-workspace graph, for every
     // toolchain, before moon ever gets to install the SDK it was told to
     // install.
-    let eval_env = batch_eval_env(&config, &input, &indexes)?;
+    let eval_env = batch_eval_env(&config, version.as_ref(), &input, &indexes)?;
 
     // A resolved root counts even when nothing is on PATH: `build_eval_env`
     // points the invocation at that root's muxer, which is how a proto-managed
@@ -503,6 +504,20 @@ pub fn extend_project_graph(
         let result = extend_one_project(&ctx, id, files, &mut batch, test_platform_runner)?;
 
         output.input_files.extend(result.input_files);
+
+        // moon only rebuilds a cached graph when a moon config, a manifest or
+        // one of these changes. `Directory.Build.*` can add references or
+        // change what's inferred, and `global.json` picks the `dotnet test`
+        // flavour.
+        if let Some(project_root) = &project_root {
+            for dir in walk_up(project_root, ctx.workspace_root) {
+                for file in find_config_files(&dir) {
+                    if !output.input_files.contains(&file) {
+                        output.input_files.push(file);
+                    }
+                }
+            }
+        }
 
         // Hand the evaluated package set to task hashing. Projects with a lock
         // file take the lock-file branch there and never need it.

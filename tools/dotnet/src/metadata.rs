@@ -27,20 +27,30 @@ pub struct ReleasesIndex {
     pub channels: Vec<ChannelSummary>,
 }
 
+/// Fields default for the same reason as [`SdkFile`]'s (ADR-0008.3). An empty
+/// `latest-sdk` fails to parse, and only drops the aliases it would answer.
 #[derive(Debug, Deserialize)]
 pub struct ChannelSummary {
-    #[serde(rename = "channel-version")]
+    #[serde(
+        rename = "channel-version",
+        default,
+        deserialize_with = "null_as_default"
+    )]
     pub channel_version: String,
 
-    #[serde(rename = "latest-sdk")]
+    #[serde(rename = "latest-sdk", default, deserialize_with = "null_as_default")]
     pub latest_sdk: String,
 
     /// `preview`, `go-live`, `active`, `maintenance` or `eol`.
-    #[serde(rename = "support-phase", default)]
+    #[serde(
+        rename = "support-phase",
+        default,
+        deserialize_with = "null_as_default"
+    )]
     pub support_phase: String,
 
     /// `lts` or `sts`.
-    #[serde(rename = "release-type", default)]
+    #[serde(rename = "release-type", default, deserialize_with = "null_as_default")]
     pub release_type: String,
     // The index also carries an absolute `releases.json` URL. It is ignored on
     // purpose: building the URL from `metadata_url` instead is what lets a
@@ -129,6 +139,11 @@ pub struct Release {
     /// (`["8.0.424", "8.0.130"]`), so this (not `sdk`) is the complete list.
     #[serde(default, deserialize_with = "null_as_default")]
     pub sdks: Vec<Sdk>,
+
+    /// The release's main SDK. Releases before 3.0 often list it only here,
+    /// with no `sdks` at all, which is 78 SDKs between 1.0 and 3.0.
+    #[serde(default)]
+    pub sdk: Option<Sdk>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -164,7 +179,14 @@ pub struct SdkFile {
 
 impl ChannelReleases {
     pub fn sdks(&self) -> impl Iterator<Item = &Sdk> {
-        self.releases.iter().flat_map(|release| &release.sdks)
+        self.releases.iter().flat_map(|release| {
+            let main = release
+                .sdk
+                .as_ref()
+                .filter(|main| !release.sdks.iter().any(|sdk| sdk.version == main.version));
+
+            release.sdks.iter().chain(main)
+        })
     }
 
     pub fn find_sdk(&self, version: &str) -> Option<&Sdk> {
@@ -263,6 +285,44 @@ mod tests {
         assert_eq!(index.latest_sdk_for_alias("lts"), Some("10.0.401"));
         assert_eq!(index.latest_sdk_for_alias("sts"), Some("9.0.318"));
         assert_eq!(index.latest_sdk_for_alias("nonsense"), None);
+    }
+
+    #[test]
+    fn tolerates_null_and_missing_channel_fields() {
+        let index: ReleasesIndex = serde_json::from_str(
+            r#"{
+              "releases-index": [
+                {"channel-version": "12.0", "latest-sdk": null, "support-phase": null},
+                {"channel-version": "10.0", "latest-sdk": "10.0.401",
+                 "support-phase": "active", "release-type": "lts"}
+              ]
+            }"#,
+        )
+        .unwrap();
+
+        assert_eq!(index.channels[0].latest_sdk, "");
+        assert_eq!(index.latest_sdk_for_alias("lts"), Some("10.0.401"));
+    }
+
+    #[test]
+    fn lists_sdks_only_found_in_a_releases_main_sdk() {
+        let releases: ChannelReleases = serde_json::from_str(
+            r#"{
+              "releases": [
+                {"sdk": {"version": "8.0.424"},
+                 "sdks": [{"version": "8.0.424"}, {"version": "8.0.130"}]},
+                {"sdk": {"version": "2.2.105"}, "sdks": null}
+              ]
+            }"#,
+        )
+        .unwrap();
+
+        let versions = releases
+            .sdks()
+            .map(|sdk| sdk.version.as_str())
+            .collect::<Vec<_>>();
+
+        assert_eq!(versions, ["8.0.424", "8.0.130", "2.2.105"]);
     }
 
     #[test]

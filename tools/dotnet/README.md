@@ -19,6 +19,8 @@ proto install dotnet
 
 An SDK archive is self-contained, so it unpacks into proto's version directory as-is: muxer, `host/fxr`, matching shared runtimes, the `sdk/<band>` directory, packs and templates. The `dotnet` executable is exposed as a shim only, with no `bin` symlink, because the muxer resolves `host/fxr` and `shared/` relative to its own location and fails when run through a symlink.
 
+On Apple silicon, SDKs before 6.0 install the x64 build, which runs through Rosetta, since Microsoft publishes no arm64 build for them. `dotnet-install.sh` does the same.
+
 ## Versions
 
 Versions come from Microsoft's release metadata rather than git tags. Tags do not cover every published SDK (8.0.125, 8.0.201 and 9.0.101 have none) and some that do exist have no downloadable archive.
@@ -54,11 +56,11 @@ dotnet = ">=8.0.400 && <8.0.500"
 | `minor`, `latestMinor`        | `^8.0.404`                 |
 | `major`, `latestMajor`        | `>=8.0.404`                |
 
-Unrecognized values are treated as the default, since new modes get added over time.
+As in the .NET host, `rollForward` is case-insensitive. The host ignores the `sdk` settings of a `global.json` whose `rollForward` it doesn't know, or whose version isn't fully qualified (like `8.0`), and uses the latest SDK, so these files pin no version.
 
 `allowPrerelease` is not read. Ranges exclude pre-releases by semver convention and a pinned pre-release resolves to itself, which is close enough to the SDK's own behavior.
 
-Writing a version back into `global.json` edits an existing file and never creates one, since the file also carries `msbuild-sdks` and `projects`. Removing one drops the `sdk` object only when nothing else is left in it.
+Writing a version back into `global.json` with `proto pin --tool-native` edits an existing file and never creates one, since the file also carries `msbuild-sdks` and `projects`. The file only accepts a fully qualified version, so pin an alias or range with `--resolve`. Writing drops comments from the file. Removing a version drops the `sdk` object only when nothing else is left in it.
 
 ## Configuration
 
@@ -77,7 +79,9 @@ dist-url = "https://mirror.example.com/dotnet/{version}/dotnet-sdk-{version}-{ri
 
 .NET plugin does not support hooks.
 
-`proto activate` exports `DOTNET_ROOT`. The muxer does not need it, but MSBuild, the SDK resolvers, and any `dotnet` reached other than through this install do.
+`proto activate`, `proto run` and the shims export `DOTNET_ROOT`. The muxer does not need it, but MSBuild, the SDK resolvers, global tools, and any `dotnet` reached other than through this install do.
+
+Global tools from `dotnet tool install --global` live in `~/.dotnet/tools`, or `$DOTNET_CLI_HOME/.dotnet/tools`. proto puts that directory on `PATH` in a `proto activate` shell and for `proto run`. Run them from an activated shell, since their launchers need `DOTNET_ROOT` to find this install. Local tools (`dotnet tool run`) work anywhere.
 
 ## Contributing
 
