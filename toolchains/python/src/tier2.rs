@@ -284,17 +284,31 @@ fn find_uv_workspace_root(
     Ok(found)
 }
 
-/// Activate the closest venv, like its `activate` script does.
+/// Activate the venv of the dependencies root (or otherwise the closest one),
+/// like its `activate` script does.
 fn activate_venv(
     config: &PythonToolchainConfig,
     current_dir: &VirtualPath,
+    dependencies_root: Option<&VirtualPath>,
     output: &mut ExtendCommandOutput,
 ) -> AnyResult<()> {
-    let Some(venv_parent) = locate_root(current_dir, &config.venv_name) else {
-        return Ok(());
+    // The venv is created in the dependencies root, which moon passes when the
+    // toolchain has one, otherwise it's located upwards from the current dir
+    let venv_parent = match dependencies_root {
+        Some(root) => root.to_owned(),
+        None => match locate_root(current_dir, &config.venv_name) {
+            Some(parent) => parent,
+            None => return Ok(()),
+        },
     };
 
-    let Some(venv_root) = venv_parent.join(&config.venv_name).to_real_path()? else {
+    let venv_dir = venv_parent.join(&config.venv_name);
+
+    if !venv_dir.exists() {
+        return Ok(());
+    }
+
+    let Some(venv_root) = venv_dir.to_real_path()? else {
         return Ok(());
     };
 
@@ -325,7 +339,12 @@ pub fn extend_command(
     let config = parse_toolchain_config_schema::<PythonToolchainConfig>(input.toolchain_config)?;
     let mut output = ExtendTaskCommandOutput::default();
 
-    activate_venv(&config, &input.current_dir, &mut output)?;
+    activate_venv(
+        &config,
+        &input.current_dir,
+        input.dependencies_root.as_ref(),
+        &mut output,
+    )?;
 
     // uv picks its Python from `.python-version` and `requires-python` before PATH,
     // so point its commands and tasks at the configured version (D2)

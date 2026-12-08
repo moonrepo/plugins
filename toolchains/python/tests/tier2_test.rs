@@ -783,6 +783,55 @@ b = { workspace = true }
         }
 
         #[tokio::test(flavor = "multi_thread")]
+        async fn uses_the_venv_of_the_dependencies_root() {
+            let sandbox = create_empty_moon_sandbox();
+            sandbox.create_file(".venv/file", "");
+            sandbox.create_file("packages/a/.venv/file", "");
+
+            let plugin = sandbox.create_toolchain("python").await;
+
+            let output = plugin
+                .extend_command(ExtendCommandInput {
+                    command: "python".into(),
+                    toolchain_config: json!({ "packageManager": "pip" }),
+                    current_dir: plugin
+                        .plugin
+                        .to_virtual_path(sandbox.path().join("packages/a")),
+                    dependencies_root: Some(plugin.plugin.to_virtual_path(sandbox.path())),
+                    ..Default::default()
+                })
+                .await;
+
+            assert_eq!(
+                env_path(&output, "VIRTUAL_ENV"),
+                real_path(sandbox.path().join(".venv"))
+            );
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn doesnt_locate_a_venv_when_the_dependencies_root_has_none() {
+            let sandbox = create_empty_moon_sandbox();
+            sandbox.create_file("packages/a/.venv/file", "");
+
+            let plugin = sandbox.create_toolchain("python").await;
+
+            let output = plugin
+                .extend_command(ExtendCommandInput {
+                    command: "python".into(),
+                    toolchain_config: json!({ "packageManager": "pip" }),
+                    current_dir: plugin
+                        .plugin
+                        .to_virtual_path(sandbox.path().join("packages/a")),
+                    dependencies_root: Some(plugin.plugin.to_virtual_path(sandbox.path())),
+                    ..Default::default()
+                })
+                .await;
+
+            assert!(output.env.is_empty());
+            assert!(output.paths.is_empty());
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
         async fn doesnt_set_env_without_a_venv() {
             let sandbox = create_empty_moon_sandbox();
             let plugin = sandbox.create_toolchain("python").await;

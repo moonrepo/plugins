@@ -68,6 +68,9 @@
 - Fixed the config link shown by `moon toolchain add`.
 - Fixed a version that can't be parsed in `poetry.lock`, `uv.lock` or `pylock.toml` failing every
   task hash. The version is now skipped.
+- Fixed commands and tasks activating the closest venv to their directory, like one in a nested
+  package, instead of the venv of their dependencies root. The root that moon passes (since moon
+  v3) is now used, and only without one is a venv located upwards.
 
 ## 0.3.2
 
