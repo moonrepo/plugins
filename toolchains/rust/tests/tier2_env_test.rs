@@ -992,7 +992,9 @@ mod rust_toolchain_tier2 {
                 .find(|op| op.id == "install-cargo-binstall")
                 .unwrap();
 
+            // Without an error, as moon would fail the action for it
             assert_eq!(op.status, OperationStatus::Failed);
+            assert!(op.error.is_none());
             assert_eq!(
                 output.commands[0],
                 ExecCommand::new(

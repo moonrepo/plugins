@@ -20,7 +20,8 @@
 - `cargo-binstall` is now installed from its prebuilt GitHub release instead of being compiled with
   `cargo install`, which took minutes on cold CI runners. It falls back to `cargo install` when the
   download or unpacking (with `tar`) fails, or on hosts other than x64 and arm64 Linux, macOS, and
-  Windows.
+  Windows. The failure is logged as a warning, and its `install-cargo-binstall` operation fails
+  without an error, as moon fails the environment setup for an operation's error.
 - Panics now report their message, instead of an `unreachable` WASM trap error.
 - `Cargo.lock` parse errors now name the lockfile.
 
