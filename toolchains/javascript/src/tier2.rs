@@ -8,8 +8,8 @@ use extism_pdk::*;
 use moon_common::path::paths_are_equal;
 use moon_config::DependencyScope;
 use moon_pdk::{
-    VirtualPathExt, get_host_environment, load_project_toolchain_config, load_toolchain_config,
-    parse_toolchain_config_schema, plugin_err,
+    VirtualPathExt, get_host_environment, load_project_or_workspace_toolchain_config,
+    load_toolchain_config, parse_toolchain_config_schema, plugin_err,
 };
 use moon_pdk_api::*;
 use nodejs_package_json::{
@@ -592,12 +592,11 @@ pub fn install_dependencies(
     let env = get_host_environment()?;
     let mut inherit_install_args = true;
 
-    let package_manager_config: SharedPackageManagerConfig = match &input.project {
-        Some(project) => {
-            load_project_toolchain_config(&project.id, package_manager.get_toolchain_id())?
-        }
-        None => load_toolchain_config(package_manager.get_toolchain_id())?,
-    };
+    let package_manager_config: SharedPackageManagerConfig =
+        load_project_or_workspace_toolchain_config(
+            input.project.as_ref(),
+            package_manager.get_toolchain_id(),
+        )?;
 
     let yarn_major = if package_manager == JavaScriptPackageManager::Yarn {
         detect_yarn_major(package_manager_config.version.as_ref(), &input.root)?
@@ -1140,12 +1139,11 @@ pub fn setup_environment(
         && let Some(package_manager) = config.package_manager
         && package_manager.is_for_node()
     {
-        let package_manager_config: SharedPackageManagerConfig = match &input.project {
-            Some(project) => {
-                load_project_toolchain_config(&project.id, package_manager.get_toolchain_id())?
-            }
-            None => load_toolchain_config(package_manager.get_toolchain_id())?,
-        };
+        let package_manager_config: SharedPackageManagerConfig =
+            load_project_or_workspace_toolchain_config(
+                input.project.as_ref(),
+                package_manager.get_toolchain_id(),
+            )?;
 
         let package_path = input.root.join("package.json");
 
