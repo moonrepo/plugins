@@ -6,8 +6,8 @@ use extism_pdk::*;
 use moon_common::path::paths_are_equal;
 use moon_config::DependencyScope;
 use moon_pdk::{
-    VirtualPathExt, get_host_environment, load_project_toolchain_config, load_toolchain_config,
-    parse_toolchain_config_schema,
+    VirtualPathExt, get_host_environment, load_project_or_workspace_toolchain_config,
+    load_toolchain_config, parse_toolchain_config_schema,
 };
 use moon_pdk_api::*;
 use nodejs_package_json::{VersionProtocol, WorkspaceProtocol};
@@ -451,10 +451,11 @@ pub fn install_dependencies(
     let env = get_host_environment()?;
     let mut inherit_install_args = true;
 
-    let package_manager_config: SharedPackageManagerConfig = match &input.project {
-        Some(project) => load_project_toolchain_config(&project.id, package_manager.to_string())?,
-        None => load_toolchain_config(package_manager.to_string())?,
-    };
+    let package_manager_config: SharedPackageManagerConfig =
+        load_project_or_workspace_toolchain_config(
+            input.project.as_ref(),
+            package_manager.to_string(),
+        )?;
 
     // Install
     let mut command = match package_manager {
@@ -881,12 +882,11 @@ pub fn setup_environment(
         && let Some(package_manager) = config.package_manager
         && package_manager.is_for_node()
     {
-        let package_manager_config: SharedPackageManagerConfig = match &input.project {
-            Some(project) => {
-                load_project_toolchain_config(&project.id, package_manager.to_string())?
-            }
-            None => load_toolchain_config(package_manager.to_string())?,
-        };
+        let package_manager_config: SharedPackageManagerConfig =
+            load_project_or_workspace_toolchain_config(
+                input.project.as_ref(),
+                package_manager.to_string(),
+            )?;
 
         let package_path = input.root.join("package.json");
 

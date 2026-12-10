@@ -9,7 +9,7 @@ use extism_pdk::*;
 use moon_config::{DependencyScope, UnresolvedVersionSpec, Version};
 use moon_pdk::VirtualPathExt;
 use moon_pdk::{
-    get_host_env_var, get_host_environment, load_project_toolchain_config, load_toolchain_config,
+    get_host_env_var, get_host_environment, load_project_or_workspace_toolchain_config,
     locate_root, locate_root_many_with_check, parse_toolchain_config_schema,
 };
 use moon_pdk_api::*;
@@ -461,10 +461,8 @@ pub fn install_dependencies(
         PythonPackageManager::Uv => "uv",
     };
 
-    let package_manager_config: SharedPackageManagerConfig = match &input.project {
-        Some(project) => load_project_toolchain_config(&project.id, package_manager_id)?,
-        None => load_toolchain_config(package_manager_id)?,
-    };
+    let package_manager_config: SharedPackageManagerConfig =
+        load_project_or_workspace_toolchain_config(input.project.as_ref(), package_manager_id)?;
 
     let mut command = match package_manager {
         PythonPackageManager::Pip | PythonPackageManager::UvPip => {
@@ -742,10 +740,8 @@ pub fn setup_environment(
         ),
     };
 
-    let package_manager_config: SharedPackageManagerConfig = match &input.project {
-        Some(project) => load_project_toolchain_config(&project.id, package_manager_id)?,
-        None => load_toolchain_config(package_manager_id)?,
-    };
+    let package_manager_config: SharedPackageManagerConfig =
+        load_project_or_workspace_toolchain_config(input.project.as_ref(), package_manager_id)?;
 
     command.args.extend(package_manager_config.venv_args);
 
