@@ -29,6 +29,17 @@ pub fn initialize_toolchain(
     Ok(Json(InitializeToolchainOutput {
         config_url: Some("https://moonrepo.dev/docs/guides/javascript/node-handbook".into()),
         docs_url: Some("https://moonrepo.dev/docs/config/toolchain#node".into()),
+        prompts: vec![SettingPrompt::new(
+            "syncVersionManagerConfig",
+            "Sync <property>version</property> to a version manager config?",
+            PromptType::Select {
+                default_index: 0,
+                options: vec![
+                    json::Value::String("nodenv".into()),
+                    json::Value::String("nvm".into()),
+                ],
+            },
+        )],
         ..Default::default()
     }))
 }
