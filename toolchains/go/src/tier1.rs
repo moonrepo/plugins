@@ -20,7 +20,14 @@ pub fn register_toolchain(
         plugin_version: env!("CARGO_PKG_VERSION").into(),
         language: Some(LanguageType::Go),
         config_file_globs: vec![],
-        exe_names: vec!["go".into(), "gofmt".into()],
+        exe_names: vec![
+            "go".into(),
+            "gofmt".into(),
+            "golangci-lint".into(),
+            "gotestsum".into(),
+            "govulncheck".into(),
+            "staticcheck".into(),
+        ],
         lock_file_names: vec!["go.sum".into(), "go.work.sum".into()],
         manifest_file_names: vec!["go.mod".into(), "go.work".into()],
         // Modules are installed into the global module cache, while

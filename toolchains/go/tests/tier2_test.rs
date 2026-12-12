@@ -1870,6 +1870,37 @@ mod go_toolchain_tier2 {
         }
 
         #[tokio::test(flavor = "multi_thread")]
+        async fn includes_target_env_vars() {
+            let sandbox = create_empty_moon_sandbox();
+            let plugin = sandbox.create_toolchain("go").await;
+
+            unsafe {
+                env::set_var("GOOS", "linux");
+                env::set_var("GOARCH", "amd64");
+                env::set_var("CGO_ENABLED", "");
+            }
+
+            let output = plugin
+                .hash_task_contents(HashTaskContentsInput {
+                    project: project("apps/a"),
+                    ..Default::default()
+                })
+                .await;
+
+            unsafe {
+                env::remove_var("GOOS");
+                env::remove_var("GOARCH");
+                env::remove_var("CGO_ENABLED");
+            }
+
+            let vars = &output.contents[0]["env"];
+
+            assert_eq!(vars["GOOS"], "linux");
+            assert_eq!(vars["GOARCH"], "amd64");
+            assert!(vars.get("CGO_ENABLED").is_none());
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
         async fn skips_projects_with_their_own_go_mod() {
             let sandbox = create_empty_moon_sandbox();
             sandbox.create_file("go.mod", "module example.com/org\n");

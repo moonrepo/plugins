@@ -6,7 +6,7 @@ use crate::package_graph::{GoPackageGraph, is_version_segment, module_dir_candid
 use extism_pdk::*;
 use moon_config::BinEntry;
 use moon_pdk::{
-    VirtualPathExt, command_exists, get_host_env_var, get_host_environment,
+    VirtualPathExt, command_exists, get_host_env_var, get_host_env_vars, get_host_environment,
     parse_toolchain_config_schema,
 };
 use moon_pdk_api::*;
@@ -392,6 +392,25 @@ pub fn setup_environment(
     Ok(Json(output))
 }
 
+// Variables that change what Go builds for. moon hashes a task's own env,
+// but not the host's, like a `GOOS` exported for a cross build
+const TARGET_ENV_VARS: [&str; 14] = [
+    "CGO_ENABLED",
+    "GO386",
+    "GOAMD64",
+    "GOARCH",
+    "GOARM",
+    "GOARM64",
+    "GOEXPERIMENT",
+    "GOFLAGS",
+    "GOMIPS",
+    "GOMIPS64",
+    "GOOS",
+    "GOPPC64",
+    "GORISCV64",
+    "GOWASM",
+];
+
 #[plugin_fn]
 pub fn hash_task_contents(
     Json(input): Json<HashTaskContentsInput>,
@@ -402,6 +421,21 @@ pub fn hash_task_contents(
     map.insert("os".into(), json::Value::String(env.os.to_string()));
     map.insert("arch".into(), json::Value::String(env.arch.to_string()));
     map.insert("libc".into(), json::Value::String(env.libc.to_string()));
+
+    let vars = get_host_env_vars(TARGET_ENV_VARS)?;
+    let target = TARGET_ENV_VARS
+        .into_iter()
+        .filter_map(|name| {
+            // Go treats an empty variable as unset
+            let value = vars.get(name).filter(|value| !value.is_empty())?;
+
+            Some((name.to_owned(), json::Value::String(value.to_owned())))
+        })
+        .collect::<json::Map<_, _>>();
+
+    if !target.is_empty() {
+        map.insert("env".into(), json::Value::Object(target));
+    }
 
     let mut contents = vec![json::Value::Object(map)];
 

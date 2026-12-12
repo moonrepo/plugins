@@ -482,16 +482,20 @@ module (previously reached through a `go.work` root) get no inferred edges.
 
 ### #20 Hash the target platform, not just the host
 
-- [ ] Read Go's target env vars
+- [x] Read Go's target env vars
 
 `hash_task_contents` hashes the host OS, arch and libc (`tier2.rs:324-338`). Go's output depends on
 `GOOS`, `GOARCH`, `CGO_ENABLED`, `GOFLAGS`, `GOEXPERIMENT` and the per-arch variables (`GOAMD64`,
 `GOARM64` and so on). moon hashes task-level env, but a host-level `GOOS=linux` for a cross build
 doesn't change the hash. Add the ones that are set on the host.
 
+**Done:** the variables are read with one `get_host_env_vars` call, and the non-empty ones are
+hashed under `env`, so hashes only change for hosts that set them. cgo's compiler variables, like
+`CC` and `CGO_CFLAGS`, aren't hashed.
+
 ### #21 Detection names
 
-- [ ] `exe_names` (`tier1.rs:21`): add `golangci-lint`, `gotestsum`, `staticcheck` and `govulncheck`.
+- [x] `exe_names` (`tier1.rs:21`): add `golangci-lint`, `gotestsum`, `staticcheck` and `govulncheck`.
 
 ## Not planned
 
