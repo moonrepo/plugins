@@ -1,9 +1,10 @@
 use crate::config::DotnetToolchainConfig;
 use crate::discovery::{
-    LOCKFILE_SEARCH_DEPTH, contains_lockfile, find_config_files, find_lock_files,
-    find_project_files, find_solution_files, has_solution_file, walk_up,
+    LOCKFILE_SEARCH_DEPTH, RootMarkers, contains_lockfile, find_config_files, find_lock_files,
+    find_project_files, find_solution_files, walk_up,
 };
 use crate::eval_cache::{read_eval_cache, write_eval_cache};
+use crate::manifest::to_manifest_output;
 use crate::msbuild::evaluate_project;
 use crate::nuget_lock::parse_lock_file;
 use crate::tier2_env::{build_eval_env, configured_version};
@@ -16,6 +17,7 @@ use moon_pdk::{
 use moon_pdk_api::*;
 use starbase_utils::fs;
 use std::collections::BTreeMap;
+use toolchain_common::DirCache;
 
 #[host_fn]
 extern "ExtismHost" {
@@ -26,38 +28,60 @@ extern "ExtismHost" {
 pub fn locate_dependencies_root(
     Json(input): Json<LocateDependenciesRootInput>,
 ) -> FnResult<Json<LocateDependenciesRootOutput>> {
-    let mut output = LocateDependenciesRootOutput::default();
-    let workspace_root = &input.context.workspace_root;
+    Ok(Json(locate_root(
+        &input.starting_dir,
+        &input.context.workspace_root,
+        &mut DirCache::default(),
+    )?))
+}
 
-    // Nearest solution file wins.
-    for dir in walk_up(&input.starting_dir, workspace_root) {
-        if has_solution_file(&dir) {
-            output.root = Some(dir);
-            break;
-        }
-    }
+#[plugin_fn]
+pub fn locate_dependencies_roots(
+    Json(input): Json<LocateDependenciesRootsInput>,
+) -> FnResult<Json<LocateDependenciesRootsOutput>> {
+    // Projects share ancestors, so each directory is only listed once
+    let mut markers = DirCache::default();
 
-    // Fall back to the nearest lockfile, then the nearest project file.
-    for probe in [find_lock_files, find_project_files] {
-        if output.root.is_some() {
-            break;
-        }
+    let roots = input
+        .starting_dirs
+        .iter()
+        .map(|dir| locate_root(dir, &input.context.workspace_root, &mut markers))
+        .collect::<AnyResult<Vec<_>>>()?;
 
-        for dir in walk_up(&input.starting_dir, workspace_root) {
-            if !probe(&dir).is_empty() {
-                output.root = Some(dir);
-                break;
+    Ok(Json(LocateDependenciesRootsOutput { roots }))
+}
+
+fn locate_root(
+    starting_dir: &VirtualPath,
+    workspace_root: &VirtualPath,
+    markers: &mut DirCache<RootMarkers>,
+) -> AnyResult<LocateDependenciesRootOutput> {
+    // Nearest solution file wins, then the nearest lock file, then the
+    // nearest project file
+    let checks: [fn(&RootMarkers) -> bool; 3] = [
+        |found| found.solution_file,
+        |found| found.lock_file,
+        |found| found.project_file,
+    ];
+    let mut root = None;
+
+    'checks: for check in checks {
+        for dir in walk_up(starting_dir, workspace_root) {
+            if check(markers.get_or_load(&dir, |dir| Ok(RootMarkers::load(dir)))?) {
+                root = Some(dir);
+                break 'checks;
             }
         }
     }
 
-    // Every project under the located root belongs to that root's dependencies
-    // workspace, because one `dotnet restore` at the root covers the whole tree
-    // beneath it. `None` would mean the root is the only package, leaving every
-    // project below it outside the workspace.
-    output.members = Some(vec!["**".into()]);
-
-    Ok(Json(output))
+    Ok(LocateDependenciesRootOutput {
+        root,
+        // Every project under the located root belongs to that root's
+        // dependencies workspace, because one `dotnet restore` at the root
+        // covers the whole tree beneath it. `None` would mean the root is the
+        // only package, leaving every project below it outside the workspace.
+        members: Some(vec!["**".into()]),
+    })
 }
 
 #[plugin_fn]
@@ -154,7 +178,7 @@ pub fn parse_lock(Json(input): Json<ParseLockInput>) -> FnResult<Json<ParseLockO
 pub fn parse_manifest(
     Json(input): Json<ParseManifestInput>,
 ) -> FnResult<Json<ParseManifestOutput>> {
-    let mut output = ParseManifestOutput::default();
+    let output = ParseManifestOutput::default();
 
     let Some(real_path) = input.path.to_real_path()? else {
         return Ok(Json(output));
@@ -165,13 +189,12 @@ pub fn parse_manifest(
         return Ok(Json(output));
     };
 
-    // `parse_manifest` carries no toolchain config, so `msbuildProperties`
-    // cannot be honored here, the default config is passed deliberately. SDK
-    // discovery is unaffected: an existing `DOTNET_ROOT`, proto's own installs
-    // and the guarded `~/.dotnet` fallback all still apply.
+    // Evaluate with the same `msbuildProperties` and SDK as hashing a task
+    let version = configured_version(&input.toolchain_config);
+    let config = parse_toolchain_config::<DotnetToolchainConfig>(input.toolchain_config)?;
     let eval_env = build_eval_env(
-        &DotnetToolchainConfig::default(),
-        None,
+        &config,
+        version.as_ref(),
         manifest_dir,
         &input.context.workspace_root,
     )?;
@@ -195,51 +218,16 @@ pub fn parse_manifest(
         }
     };
 
-    // NuGet range syntax ("[13.0.3]", "(1.0,2.0)") is not a moon version
-    // spec; keep the raw string as a reference so the dependency is still
-    // listed (it just won't contribute a version to fingerprints).
-    let to_dependency = |version: String| match UnresolvedVersionSpec::parse(&version) {
-        Ok(spec) => ManifestDependency::new(spec),
-        Err(_) => ManifestDependency::Config(ManifestDependencyConfig {
-            reference: Some(version),
-            ..Default::default()
-        }),
-    };
-
+    // This is the only manifest name moon can actually track for .NET.
+    // Project files have variable names, which moon's literal-name manifest
+    // matching cannot express.
     let is_packages_props = input
         .path
         .file_name()
         .and_then(|name| name.to_str())
         .is_some_and(|name| name.eq_ignore_ascii_case("Directory.Packages.props"));
 
-    if is_packages_props {
-        // Central Package Management: PackageVersion items declare the
-        // workspace-level versions that versionless PackageReferences
-        // inherit. This is the only manifest name moon can actually track
-        // for .NET. Project files have variable names, which moon's
-        // literal-name manifest matching cannot express.
-        for (name, version) in evaluation.package_versions() {
-            output.dependencies.insert(name, to_dependency(version));
-        }
-    } else {
-        for (name, version) in evaluation.package_references() {
-            let dep = if version == "*" {
-                // Versionless under CPM: inherited from the workspace
-                // manifest (Directory.Packages.props).
-                ManifestDependency::inherited()
-            } else {
-                to_dependency(version)
-            };
-
-            output.dependencies.insert(name, dep);
-        }
-
-        output.publishable = evaluation
-            .property("IsPackable")
-            .eq_ignore_ascii_case("true");
-    }
-
-    Ok(Json(output))
+    Ok(Json(to_manifest_output(&evaluation, is_packages_props)))
 }
 
 #[plugin_fn]
