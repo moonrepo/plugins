@@ -4,6 +4,7 @@
 
 #### 🚀 Updates
 
+- Updated to support moon v3 release.
 - Brought back the `syncVersionManagerConfig` setting, which writes `version` to `.nvmrc` or
   `.node-version` in the JavaScript toolchain's dependencies root, only when it changes.
 - Panics now report their message, instead of an `unreachable` WASM trap error.

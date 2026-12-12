@@ -26,6 +26,7 @@
 
 #### 🚀 Updates
 
+- Updated to support moon v3 release.
 - Local gems in subdirectories of a Gemfile, like `gem "billing", path: "libs/billing"`, are now
   reported as members of its dependency root, so their projects get the root's install. Commands
   also set `PROTO_RUBY_VERSION` when `version` is configured, as moon doesn't set it for a shared

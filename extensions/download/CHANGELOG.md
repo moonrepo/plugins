@@ -4,6 +4,7 @@
 
 #### 🚀 Updates
 
+- Updated to support moon v3 release.
 - Files are now downloaded directly to disk, instead of being loaded into memory.
 - Panics now report their message, instead of an `unreachable` WASM trap error.
 

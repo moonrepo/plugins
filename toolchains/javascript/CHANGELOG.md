@@ -4,6 +4,7 @@
 
 #### 🚀 Updates
 
+- Updated to support moon v3 release.
 - Panics now report their message, instead of an `unreachable` WASM trap error.
 - Lockfile parse errors now name the lockfile.
 - Workspace dependencies declared with a version range, like `"b": "^1.0.0"`, are now project

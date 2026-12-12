@@ -4,6 +4,7 @@
 
 #### 🚀 Updates
 
+- Updated to support moon v3 release.
 - Panics now report their message, instead of an `unreachable` WASM trap error.
 
 ## 1.0.4

@@ -4,6 +4,7 @@
 
 #### 🚀 Updates
 
+- Updated to support moon v3 release.
 - Panics now report their message, instead of an `unreachable` WASM trap error.
 - `.bumrc` and `.bun-version` are now config files, so they're copied into the Docker configs
   skeleton.

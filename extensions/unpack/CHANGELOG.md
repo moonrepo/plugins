@@ -8,6 +8,7 @@
 
 #### 🚀 Updates
 
+- Updated to support moon v3 release.
 - Archives are now downloaded directly to disk, instead of being loaded into memory.
 - Downloaded archives are now removed after unpacking.
 - Panics now report their message, instead of an `unreachable` WASM trap error.

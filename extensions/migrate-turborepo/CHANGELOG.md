@@ -4,6 +4,7 @@
 
 #### 🚀 Updates
 
+- Updated to support moon v3 release.
 - Added support for the latest Turborepo v2 features:
   - `turbo.jsonc` files.
   - `global` settings (`futureFlags.globalConfiguration`).

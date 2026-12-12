@@ -4,6 +4,7 @@
 
 #### 🚀 Updates
 
+- Updated to support moon v3 release.
 - `CARGO_INSTALL_ROOT` and `CARGO_HOME` are now used as-is for the globals directories when they
   already are a `bin` directory, instead of appending another `bin`.
 - **Behavior change:** When `version` is a fully-qualified version or channel, tasks now run with

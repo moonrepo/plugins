@@ -28,6 +28,7 @@
 
 #### 🚀 Updates
 
+- Updated to support moon v3 release.
 - pip and `uv pip` now install a project with only a `pyproject.toml`. A project with a
   `[build-system]` is installed with `-e .`, and one without only gets its dependencies, as with
   uv. Nothing is installed when there's nothing to install.

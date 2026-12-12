@@ -4,6 +4,7 @@
 
 #### 🚀 Updates
 
+- Updated to support moon v3 release.
 - Added support for the latest Nx features:
   - `targetDefaults` array entries (unfiltered entries only).
   - `targetDefaults` keyed by executor (applied to project targets with that executor).

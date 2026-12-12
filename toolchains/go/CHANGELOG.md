@@ -4,6 +4,7 @@
 
 #### 💥 Breaking
 
+- Updated to support moon v3 release.
 - Removed the `vendor` vendor directory. moon treated a missing `vendor` as a first install, so in
   repos that don't commit `go mod vendor` output, dependencies were installed on every run, the
   `tidyOnChange` step never ran, and `moon docker scaffold` dropped a committed `vendor`. As a

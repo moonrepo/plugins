@@ -4,6 +4,7 @@
 
 #### 🚀 Updates
 
+- Updated to support moon v3 release.
 - Panics now report their message, instead of an `unreachable` WASM trap error.
 - `dx`, which `deno x --install-alias` creates, is now a Deno executable.
 - `deno.bins` installs now always pass `--force`, as `deno install --global` fails on an existing
