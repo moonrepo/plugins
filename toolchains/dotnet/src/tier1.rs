@@ -49,6 +49,7 @@ pub fn register_toolchain(
         lock_file_names: vec!["packages.lock.json".into()],
         // NuGet uses a global package cache, not an in-repo vendor dir.
         vendor_dir_name: None,
+        inject_task_inputs: true,
     }))
 }
 

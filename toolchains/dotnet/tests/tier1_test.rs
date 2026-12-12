@@ -16,6 +16,7 @@ mod dotnet_toolchain_tier1 {
             let output = plugin
                 .register_toolchain(RegisterToolchainInput {
                     id: Id::raw("dotnet"),
+                    ..Default::default()
                 })
                 .await;
 

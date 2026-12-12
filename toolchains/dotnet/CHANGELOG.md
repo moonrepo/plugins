@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+#### 🚀 Updates
+
+- Updated to support moon v3 release.
+
 ## 0.1.0
 
 #### 🚀 Updates
