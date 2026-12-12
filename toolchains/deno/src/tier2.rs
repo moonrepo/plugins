@@ -12,6 +12,18 @@ use moon_pdk_api::*;
 use std::path::PathBuf;
 use toolchain_common::{append_bin_dir, debug};
 
+#[plugin_fn]
+pub fn define_requirements(
+    Json(_): Json<DefineRequirementsInput>,
+) -> FnResult<Json<DefineRequirementsOutput>> {
+    Ok(Json(DefineRequirementsOutput {
+        // The JavaScript toolchain installs its dependencies, and this
+        // toolchain sets up its environment in the same root
+        inherits_root_from: Some(Id::raw("javascript")),
+        ..Default::default()
+    }))
+}
+
 // `deno install --global` writes to `$DENO_INSTALL_ROOT/bin`, otherwise `~/.deno/bin`.
 // moon only adds globals directories when `version` is set, and proto's globals
 // directory falls back to `~/.deno/bin` even when `DENO_INSTALL_ROOT` is set

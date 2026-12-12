@@ -74,6 +74,8 @@
 - Fixed commands and tasks activating the closest venv to their directory, like one in a nested
   package, instead of the venv of their dependencies root. The root that moon passes (since moon
   v3) is now used, and only without one is a venv located upwards.
+- Fixed the venv being created, and dependencies installed, before the package manager was set up,
+  as moon v3 no longer waits for it implicitly. It's now required before both.
 
 ## 0.3.2
 

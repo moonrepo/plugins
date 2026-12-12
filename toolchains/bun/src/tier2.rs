@@ -6,6 +6,17 @@ use moon_pdk::parse_toolchain_config;
 use moon_pdk_api::*;
 
 #[plugin_fn]
+pub fn define_requirements(
+    Json(_): Json<DefineRequirementsInput>,
+) -> FnResult<Json<DefineRequirementsOutput>> {
+    Ok(Json(DefineRequirementsOutput {
+        // The JavaScript toolchain installs its dependencies
+        inherits_root_from: Some(Id::raw("javascript")),
+        ..Default::default()
+    }))
+}
+
+#[plugin_fn]
 pub fn extend_task_command(
     Json(input): Json<ExtendTaskCommandInput>,
 ) -> FnResult<Json<ExtendTaskCommandOutput>> {

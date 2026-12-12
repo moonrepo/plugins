@@ -26,12 +26,13 @@ pub fn define_requirements(
 ) -> FnResult<Json<DefineRequirementsOutput>> {
     let config = parse_toolchain_config_schema::<PythonToolchainConfig>(input.toolchain_config)?;
 
-    // Package managers must be set up after Python
-    let require_after = |id: String| ToolchainRequirement {
+    // Package managers are installed after Python, and set up before
+    // the venv is created and dependencies are installed, which run them
+    let require = |id: String| ToolchainRequirement {
         id: Id::raw(id),
-        install_dependencies: Some(RequirementPhase::After),
+        install_dependencies: Some(RequirementPhase::Before),
         setup_toolchain: Some(RequirementPhase::After),
-        setup_environment: Some(RequirementPhase::After),
+        setup_environment: Some(RequirementPhase::Before),
     };
 
     Ok(Json(DefineRequirementsOutput {
@@ -40,11 +41,11 @@ pub fn define_requirements(
             // and creates the venv with the uv toolchain's
             Some(PythonPackageManager::UvPip) => {
                 vec![
-                    require_after("unstable_uv".into()),
-                    require_after("unstable_pip".into()),
+                    require("unstable_uv".into()),
+                    require("unstable_pip".into()),
                 ]
             }
-            Some(package_manager) => vec![require_after(format!("unstable_{package_manager}"))],
+            Some(package_manager) => vec![require(format!("unstable_{package_manager}"))],
             None => vec![],
         },
         ..Default::default()

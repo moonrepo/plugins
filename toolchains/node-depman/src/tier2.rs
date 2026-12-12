@@ -10,7 +10,7 @@ pub fn define_requirements(
     Ok(Json(DefineRequirementsOutput {
         requires: vec![ToolchainRequirement {
             id: Id::raw("node"),
-            install_dependencies: Some(RequirementPhase::Before),
+            install_dependencies: None,
             setup_toolchain: Some(RequirementPhase::Before),
             setup_environment: Some(RequirementPhase::Before),
         }],

@@ -338,11 +338,12 @@ pub fn define_requirements(
 
         ids.push(package_manager.get_toolchain_id().to_string());
 
+        // Installing runs them, so they're set up before it
         output.requires = ids
             .into_iter()
             .map(|id| ToolchainRequirement {
                 id: Id::raw(id),
-                install_dependencies: Some(RequirementPhase::After),
+                install_dependencies: Some(RequirementPhase::Before),
                 setup_toolchain: Some(RequirementPhase::After),
                 setup_environment: Some(RequirementPhase::After),
             })

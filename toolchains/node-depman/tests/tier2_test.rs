@@ -23,7 +23,7 @@ mod node_depman_toolchain_tier2 {
                     output.requires,
                     [ToolchainRequirement {
                         id: Id::raw("node"),
-                        install_dependencies: Some(RequirementPhase::Before),
+                        install_dependencies: None,
                         setup_toolchain: Some(RequirementPhase::Before),
                         setup_environment: Some(RequirementPhase::Before),
                     }],

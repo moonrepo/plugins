@@ -11,9 +11,9 @@ pub fn define_requirements(
         // Aligns with other package managers
         requires: vec![ToolchainRequirement {
             id: Id::raw("unstable_python"),
-            install_dependencies: Some(RequirementPhase::Before),
+            install_dependencies: None,
             setup_toolchain: Some(RequirementPhase::Before),
-            setup_environment: Some(RequirementPhase::Before),
+            setup_environment: None,
         }],
         inherits_root_from: Some(Id::raw("unstable_python")),
     }))

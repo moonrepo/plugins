@@ -169,6 +169,8 @@
   `alias@npm:is-number@7.0.0, is-number@npm:^7.0.0`, only being recorded under the alias, so the
   real package's locked version never reached task hashes. Task hashes change once for them.
 - Fixed packages with `root-workspace` in their name being left out of task hashes.
+- Fixed dependencies being installed before Node.js and the package manager were set up, as moon
+  v3 no longer waits for them implicitly. They're now required before installing.
 
 #### ⚙️ Internal
 

@@ -49,7 +49,7 @@ mod javascript_toolchain_tier2 {
                         .into_iter()
                         .map(|id| ToolchainRequirement {
                             id: Id::raw(id),
-                            install_dependencies: Some(RequirementPhase::After),
+                            install_dependencies: Some(RequirementPhase::Before),
                             setup_toolchain: Some(RequirementPhase::After),
                             setup_environment: Some(RequirementPhase::After),
                         })

@@ -7,6 +7,25 @@ use std::env;
 mod deno_toolchain_tier2 {
     use super::*;
 
+    mod define_requirements {
+        use super::*;
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn inherits_the_javascript_root() {
+            let sandbox = create_empty_moon_sandbox();
+            let plugin = sandbox.create_toolchain("deno").await;
+
+            let output: DefineRequirementsOutput = plugin
+                .plugin
+                .call_func_with("define_requirements", DefineRequirementsInput::default())
+                .await
+                .unwrap();
+
+            assert!(output.requires.is_empty());
+            assert_eq!(output.inherits_root_from, Some(Id::raw("javascript")));
+        }
+    }
+
     mod extend_task_command {
         use super::*;
 

@@ -11,9 +11,9 @@ pub fn define_requirements(
         // Requires python to run pip
         requires: vec![ToolchainRequirement {
             id: Id::raw("unstable_python"),
-            install_dependencies: Some(RequirementPhase::Before),
+            install_dependencies: None,
             setup_toolchain: Some(RequirementPhase::Before),
-            setup_environment: Some(RequirementPhase::Before),
+            setup_environment: None,
         }],
         inherits_root_from: Some(Id::raw("unstable_python")),
     }))
