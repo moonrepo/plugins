@@ -4,6 +4,7 @@
 
 #### 💥 Breaking
 
+- Stabilized the plugin and no longer requires the `unstable_` prefix.
 - `uv sync` at a uv workspace root now passes `--all-packages`. A plain `uv sync` at a root with its
   own `[project]` only synced the root package, and uninstalled the other members.
 - A venv is now recreated when its Python doesn't match `version`, so a version bump takes effect.

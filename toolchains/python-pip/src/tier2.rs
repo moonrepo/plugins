@@ -10,11 +10,11 @@ pub fn define_requirements(
     Ok(Json(DefineRequirementsOutput {
         // Requires python to run pip
         requires: vec![ToolchainRequirement {
-            id: Id::raw("unstable_python"),
+            id: Id::raw("python"),
             install_dependencies: None,
             setup_toolchain: Some(RequirementPhase::Before),
             setup_environment: None,
         }],
-        inherits_root_from: Some(Id::raw("unstable_python")),
+        inherits_root_from: Some(Id::raw("python")),
     }))
 }

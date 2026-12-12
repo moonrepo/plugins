@@ -4,6 +4,7 @@
 
 #### 🚀 Updates
 
+- Stabilized the plugin and no longer requires the `unstable_` prefix.
 - Task commands that run `uvx` are now detected.
 - Panics now report their message, instead of an `unreachable` WASM trap error.
 

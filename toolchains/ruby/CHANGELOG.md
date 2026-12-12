@@ -4,6 +4,7 @@
 
 #### 💥 Breaking
 
+- Stabilized the plugin and no longer requires the `unstable_` prefix.
 - Commands now run `bundle` instead of `bundler`. proto only shims `bundle`, so `bundler` could
   resolve to the system Ruby's Bundler, like `/usr/bin/bundler` on macOS.
 - `frozen` is now applied with `BUNDLE_FROZEN` on the install command, instead of being persisted

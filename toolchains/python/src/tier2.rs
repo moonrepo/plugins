@@ -40,12 +40,9 @@ pub fn define_requirements(
             // `uv pip` installs with the pip toolchain's args,
             // and creates the venv with the uv toolchain's
             Some(PythonPackageManager::UvPip) => {
-                vec![
-                    require("unstable_uv".into()),
-                    require("unstable_pip".into()),
-                ]
+                vec![require("uv".into()), require("pip".into())]
             }
-            Some(package_manager) => vec![require(format!("unstable_{package_manager}"))],
+            Some(package_manager) => vec![require(package_manager.to_string())],
             None => vec![],
         },
         ..Default::default()

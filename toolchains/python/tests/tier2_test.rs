@@ -16,11 +16,11 @@ mod python_toolchain_tier2 {
             let plugin = sandbox.create_toolchain("python").await;
 
             for (package_manager, expected) in [
-                (json!("pip"), vec!["unstable_pip"]),
-                (json!("poetry"), vec!["unstable_poetry"]),
-                (json!("uv"), vec!["unstable_uv"]),
+                (json!("pip"), vec!["pip"]),
+                (json!("poetry"), vec!["poetry"]),
+                (json!("uv"), vec!["uv"]),
                 // Install args from pip, and the venv from uv (D1)
-                (json!("uv-pip"), vec!["unstable_uv", "unstable_pip"]),
+                (json!("uv-pip"), vec!["uv", "pip"]),
                 (json!(null), vec![]),
             ] {
                 let output: DefineRequirementsOutput = plugin
