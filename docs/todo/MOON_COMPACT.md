@@ -8,60 +8,7 @@ outside moon, like proto and the registry, stay in their plans.
 
 ## Releases
 
-### Ship proto 0.64
-
-- [ ] Update `proto_core` to 0.64 in a moon 2.x release
-- [ ] Bump the default locators for the toolchains released with it
-
-**Problem:** the tools on plugins' `master` set `minimum_proto_version` to 0.64 (plugins#227), and
-toolchains embed them as tier 3. moon 2.6.5 still embeds proto_core 0.62.1, so it refuses to load
-any toolchain built from `master`, with or without `version`. **Live** (moon 2.6.4): "Unable to use
-the Python plugin with identifier python, as it requires a minimum proto version of 0.64.0-alpha.0,
-but found 0.62.2 instead". No toolchain has been released since, so users aren't affected yet, but
-none can be. moon_pdk_test_utils doesn't check the minimum, so the plugins' tests pass.
-
-The JavaScript audits hit the same for `bun_toolchain` (**live**), `deno_toolchain`,
-`node_toolchain` and `node_depman_toolchain`. `javascript_toolchain` embeds no tool, so a `master`
-build loads in moon 2.6.4 and can ship now. Users only get new toolchain releases once the default
-locators move (`crates/config-loader/src/toolchains_config_ext.rs:12-38`).
-
-**Source:** found while checking `PYTHON.md` Phase 1 live. Also blocks the releases in `BUN.md`,
-`DENO.md`, `NODE.md`, `NPM.md`, `PNPM.md`, `YARN.md` and `NUB.md`.
-
 ## Action pipeline
-
-### Setup and install skips match any past run
-
-- [ ] Compare against the last run of each action
-- [ ] Tests
-
-**Problem:** `create_hash_and_return_lock_if_changed` (`crates/actions/src/utils.rs:78-109`) skips
-the action when a hash manifest exists for the fingerprint, so a fingerprint that has ever run is
-skipped. It's only used by `setup_environment.rs:94` and `install_dependencies.rs:162`. **Live**
-(moon 2.6.4, Python with pip):
-
-- `rm -rf app/.venv` after the run that created it: both actions log "No Python toolchain changes
-  since last run". The venv is never recreated, and tasks fail.
-- `requirements.txt` changed from A to B and back to A: the third install is skipped, so B's
-  packages stay. This affects every toolchain, like switching back to a git branch.
-- With `PYTHON.md` #3, this can now leave a project with no venv. moon calls the plugin's
-  `setup_environment` before checking the fingerprint (`setup_environment.rs:89-114`), and the
-  plugin deletes a venv whose Python doesn't match `version` inside that call
-  (`toolchains/python/src/tier2.rs:714-715`). When the returned create command's fingerprint ran
-  before, moon skips it. So `version` going from A to B and back to A, or a venv recreated outside
-  moon with another Python (like a plain `uv run` that follows `.python-version`), ends with the
-  venv deleted and not recreated, and the install is skipped too. Before #3, the stale venv stayed.
-  **Live** (moon 2.6.4, uv): after a venv was recreated outside moon, setup deleted it and didn't
-  recreate it, and only the task's own `uv run` did.
-
-**Change:** compare the fingerprint to the last one persisted for that action, not to every hash
-ever seen. Plugins that return the same commands every run (plugins#137) are still skipped. The
-tests in `crates/actions/tests/utils_test.rs` may expect the current behavior. This also fixes the
-#3 case: a matching venv returns no commands, so after it, a create command never matches the last
-run.
-
-**Source:** `PYTHON.md` #3. Ship it with proto 0.64 (see Releases), as `python_toolchain` can't be
-released safely with #3 before it.
 
 ### Let plugins report whether dependencies are installed
 
