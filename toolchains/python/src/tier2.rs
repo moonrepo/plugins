@@ -2,8 +2,8 @@ use crate::config::*;
 use crate::managers::*;
 use crate::pyproject_toml::{PyProjectToml, normalize_distribution_name, normalize_path};
 use crate::venv::{
-    is_venv_version_compatible, parse_pip_dist_info_version, parse_pyvenv_cfg_version,
-    pip_supports_dependency_groups, to_uv_python_request,
+    is_installed_dist_info, is_venv_version_compatible, parse_pip_dist_info_version,
+    parse_pyvenv_cfg_version, pip_supports_dependency_groups, to_uv_python_request,
 };
 use extism_pdk::*;
 use moon_config::{DependencyScope, UnresolvedVersionSpec, Version};
@@ -452,6 +452,8 @@ pub fn install_dependencies(
         return Ok(Json(output));
     };
 
+    output.installed = Some(venv_has_packages(&input.root.join(&config.venv_name))?);
+
     // `uv pip` installs with the pip toolchain's args (D1)
     let package_manager_id = match package_manager {
         PythonPackageManager::Pip | PythonPackageManager::UvPip => "pip",
@@ -619,16 +621,7 @@ fn append_pip_install_sources(
 /// in its `site-packages`. A venv gets the pip that ships with its Python, which
 /// can predate pip 25.1, and `setup_environment` creates it before the install.
 fn venv_pip_supports_groups(venv_dir: &VirtualPath) -> AnyResult<bool> {
-    // `Lib/site-packages` on Windows, and `lib/python3.X/site-packages` elsewhere
-    let mut site_packages_dirs = vec![venv_dir.join("Lib").join("site-packages").to_path_buf()];
-
-    for entry in fs::read_dir(venv_dir.join("lib"))? {
-        if entry.file_name().to_string_lossy().starts_with("python") {
-            site_packages_dirs.push(entry.path().join("site-packages"));
-        }
-    }
-
-    for dir in site_packages_dirs {
+    for dir in find_site_packages_dirs(venv_dir)? {
         for entry in fs::read_dir(&dir)? {
             if let Some(version) = parse_pip_dist_info_version(&entry.file_name().to_string_lossy())
             {
@@ -646,6 +639,33 @@ fn venv_pip_supports_groups(venv_dir: &VirtualPath) -> AnyResult<bool> {
     debug!("Skipping the dev group, as {venv_dir} has no pip");
 
     Ok(false)
+}
+
+/// Whether anything was installed into the venv, which `setup_environment`
+/// creates before the install, so it existing isn't enough.
+fn venv_has_packages(venv_dir: &VirtualPath) -> AnyResult<bool> {
+    for dir in find_site_packages_dirs(venv_dir)? {
+        for entry in fs::read_dir(&dir)? {
+            if is_installed_dist_info(&entry.file_name().to_string_lossy()) {
+                return Ok(true);
+            }
+        }
+    }
+
+    Ok(false)
+}
+
+fn find_site_packages_dirs(venv_dir: &VirtualPath) -> AnyResult<Vec<PathBuf>> {
+    // `Lib/site-packages` on Windows, and `lib/python3.X/site-packages` elsewhere
+    let mut dirs = vec![venv_dir.join("Lib").join("site-packages").to_path_buf()];
+
+    for entry in fs::read_dir(venv_dir.join("lib"))? {
+        if entry.file_name().to_string_lossy().starts_with("python") {
+            dirs.push(entry.path().join("site-packages"));
+        }
+    }
+
+    Ok(dirs)
 }
 
 /// Whether uv already checks or skips the lockfile, as it rejects `--locked`

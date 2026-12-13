@@ -655,6 +655,7 @@ mod rust_toolchain_tier2 {
 
             assert!(output.install_command.is_none());
             assert!(output.dedupe_command.is_none());
+            assert_eq!(output.installed, Some(true));
         }
 
         #[tokio::test(flavor = "multi_thread")]
@@ -677,6 +678,7 @@ mod rust_toolchain_tier2 {
                 )
             );
             assert!(output.dedupe_command.is_none());
+            assert_eq!(output.installed, Some(false));
         }
     }
 

@@ -380,12 +380,16 @@ pub fn install_dependencies(
     Json(input): Json<InstallDependenciesInput>,
 ) -> FnResult<Json<InstallDependenciesOutput>> {
     let mut output = InstallDependenciesOutput::default();
+    let has_lockfile = input.root.join("Cargo.lock").exists();
 
     // Cargo does not support an "install dependencies" command
     // as it automatically happens when running any Cargo commands.
     // However, if we don't detect a lockfile, we can attempt
-    // to generate one!
-    if !input.root.join("Cargo.lock").exists() {
+    // to generate one! So the lockfile is what's installed, not
+    // `target`, which `CARGO_TARGET_DIR` can move elsewhere.
+    output.installed = Some(has_lockfile);
+
+    if !has_lockfile {
         output.install_command = Some(
             ExecCommandInput::new("cargo", ["generate-lockfile"])
                 .cwd(input.root)

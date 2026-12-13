@@ -25,6 +25,8 @@
   without an error, as moon fails the environment setup for an operation's error.
 - Panics now report their message, instead of an `unreachable` WASM trap error.
 - `Cargo.lock` parse errors now name the lockfile.
+- Dependencies are now reported as installed when `Cargo.lock` exists, instead of moon checking for
+  `target`. With `CARGO_TARGET_DIR` set elsewhere, every run was a first install.
 
 #### 🐞 Fixes
 

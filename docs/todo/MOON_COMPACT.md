@@ -10,37 +10,6 @@ outside moon, like proto and the registry, stay in their plans.
 
 ## Action pipeline
 
-### Let plugins report whether dependencies are installed
-
-- [ ] Add a plugin hook or output field
-- [ ] Treat a negative answer as a first install
-
-**Problem:** a first install, which skips the fingerprint check, only happens when `vendor_dir_name`
-is set and that directory is empty (`install_dependencies.rs:100-101`). In CI, a vendor directory
-that isn't empty skips the install (`:124-133`). Python can't set `vendor_dir_name`, because
-`setup_environment` creates the venv first, so CI would never install. Without it:
-
-- `--affected` runs and VCS hooks skip the install on a fresh clone, and the tasks fail.
-- When a venv is recreated (deleted by hand, or by `PYTHON.md` #3 on a version change), the install
-  fingerprint hasn't changed, so the new venv gets no packages. The previous item doesn't fix this.
-
-The opposite case, where `vendor_dir_name` is set but the directory never exists, makes every run a
-first install: it bypasses the fingerprint and the affected-mode skip, and dedupe never runs.
-JavaScript has three of them, as its `vendor_dir_name` is `node_modules`:
-
-- Yarn Plug'n'Play (`nodeLinker: pnp`, the default for Yarn 2+ and Yarn 6) creates no
-  `node_modules` (`YARN.md` #14, **live**).
-- A Deno workspace with only `deno.json` files never gets one (`DENO.md` #14, **live**).
-- `npm install` creates none in a project without dependencies (`NPM.md`, confirmed).
-
-**Solution:** How should we solve this?
-
-**Change:** let a toolchain say whether its dependencies are installed, for example through a field
-on `SetupEnvironmentOutput` or a separate function. moon treats "not installed" like a first
-install: it bypasses the fingerprint and the affected-mode skip, and doesn't take the CI skip.
-
-**Source:** `PYTHON.md` #3 and "Outside this repo", `YARN.md` #14, `DENO.md` #14 and `NPM.md`.
-
 ### Store the install fingerprint after the install
 
 - [ ] Hash the lockfile after the install runs

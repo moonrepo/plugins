@@ -57,6 +57,9 @@
 - Task commands `pip3` and `uvx` are now detected, and so is the `.python-versions` file.
 - Panics now report their message, instead of an `unreachable` WASM trap error.
 - Lockfile parse errors now name the lockfile.
+- Dependencies are now reported as installed once the venv has packages besides pip, setuptools
+  and wheel. In CI, moon skips the install when they are, like when the venv is restored from a
+  cache.
 
 #### 🐞 Fixes
 

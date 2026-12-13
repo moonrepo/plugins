@@ -2319,6 +2319,38 @@ members = ["packages/*"]
         }
 
         #[tokio::test(flavor = "multi_thread")]
+        async fn reports_installed_once_the_venv_has_packages() {
+            let sandbox = create_empty_moon_sandbox();
+
+            let is_installed = async || {
+                sandbox
+                    .create_toolchain("python")
+                    .await
+                    .install_dependencies(InstallDependenciesInput {
+                        root: VirtualPath::new(sandbox.path()),
+                        toolchain_config: json!({ "packageManager": "poetry" }),
+                        ..Default::default()
+                    })
+                    .await
+                    .installed
+            };
+
+            assert_eq!(is_installed().await, Some(false));
+
+            // Only what `python -m venv` seeds it with
+            sandbox.create_file(".venv/Lib/site-packages/pip-25.1.dist-info/METADATA", "");
+
+            assert_eq!(is_installed().await, Some(false));
+
+            sandbox.create_file(
+                ".venv/lib/python3.14/site-packages/requests-2.32.3.dist-info/METADATA",
+                "",
+            );
+
+            assert_eq!(is_installed().await, Some(true));
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
         async fn supports_poetry_with_custom_args() {
             let mut sandbox = create_empty_moon_sandbox();
 

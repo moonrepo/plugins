@@ -1931,6 +1931,42 @@ mod javascript_toolchain_tier2 {
             use super::*;
 
             #[tokio::test(flavor = "multi_thread")]
+            async fn reports_installed_without_node_modules_outside_ci() {
+                for (files, ci, expected) in [
+                    (&[][..], false, Some(true)),
+                    (&[][..], true, Some(false)),
+                    // Otherwise moon checks for `node_modules`
+                    (&["package.json"][..], false, None),
+                    (&["node_modules/.deno/.setup-cache.bin"][..], false, None),
+                ] {
+                    let sandbox = create_empty_moon_sandbox();
+
+                    for file in files {
+                        sandbox.create_file(file, "{}");
+                    }
+
+                    let plugin = sandbox
+                        .create_toolchain_with_config("javascript", |cfg| {
+                            cfg.host_environment(HostEnvironment {
+                                ci,
+                                ..Default::default()
+                            });
+                        })
+                        .await;
+
+                    let output = plugin
+                        .install_dependencies(InstallDependenciesInput {
+                            root: VirtualPath::new(sandbox.path()),
+                            toolchain_config: json!({ "packageManager": "deno" }),
+                            ..Default::default()
+                        })
+                        .await;
+
+                    assert_eq!(output.installed, expected, "{files:?}, ci: {ci}");
+                }
+            }
+
+            #[tokio::test(flavor = "multi_thread")]
             async fn default_commands() {
                 let sandbox = create_empty_moon_sandbox();
                 let plugin = sandbox.create_toolchain("javascript").await;
@@ -2888,6 +2924,18 @@ mod javascript_toolchain_tier2 {
                 let input = command.unwrap().command;
 
                 [input.command].into_iter().chain(input.args).collect()
+            }
+
+            #[tokio::test(flavor = "multi_thread")]
+            async fn reports_pnp_installs_as_installed() {
+                let output = install(json!({}), &[(".pnp.cjs", "")], false, &[], false).await;
+
+                assert_eq!(output.installed, Some(true));
+
+                // Otherwise moon checks for `node_modules`
+                let output = install(json!({}), &[], false, &[], false).await;
+
+                assert_eq!(output.installed, None);
             }
 
             #[tokio::test(flavor = "multi_thread")]

@@ -97,6 +97,11 @@
 
 #### 🐞 Fixes
 
+- Fixed Yarn Plug'n'Play repos, and Deno workspaces without a `package.json`, installing
+  dependencies on every run. moon took the missing `node_modules` as a first install, which skips
+  the change check and dedupe, and installs in `--affected` runs. They're now reported as installed
+  once `.pnp.cjs` exists, and outside CI for Deno, which caches dependencies globally.
+
 - Fixed `package.json` fields that npm accepts but the toolchain couldn't parse failing every moon
   command, like `"version": "1.0"`, `"bundleDependencies": true` or an `engines` array. Those
   fields are now skipped.

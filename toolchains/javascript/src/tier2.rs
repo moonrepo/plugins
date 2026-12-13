@@ -605,6 +605,21 @@ pub fn install_dependencies(
         0
     };
 
+    // Otherwise moon checks for `node_modules`, which these never create,
+    // so every run would be a first install
+    output.installed = match package_manager {
+        JavaScriptPackageManager::Yarn if input.root.join(".pnp.cjs").exists() => Some(true),
+        // Without a `package.json`, Deno caches dependencies globally, which
+        // can't be checked, so leave it to the fingerprint, except in CI
+        JavaScriptPackageManager::Deno
+            if !input.root.join("package.json").exists()
+                && !input.root.join("node_modules").exists() =>
+        {
+            Some(!env.ci)
+        }
+        _ => None,
+    };
+
     // Install
     let mut command = match package_manager {
         JavaScriptPackageManager::Bun => {
