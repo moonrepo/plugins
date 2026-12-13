@@ -60,6 +60,7 @@ pub fn execute_extension(Json(input): Json<ExecuteExtensionInput>) -> FnResult<(
     let src_file = if src_is_url {
         debug!("Received a URL as the input source");
 
+        // ADR-0010.5: moon has no input for a temp directory
         download_from_url(&args.src, VirtualPath::new("/moon/temp"), None)?
     } else {
         debug!(

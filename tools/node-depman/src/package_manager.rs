@@ -7,7 +7,7 @@ use npmrc_config_rs::{
 };
 use proto_pdk::{
     AnyResult, HostArch, HostEnvironment, HostLibc, HostOS, PluginError, VersionSpec, VirtualPath,
-    get_plugin_id,
+    get_host_environment, get_plugin_id,
 };
 use rustc_hash::FxHashMap;
 use starbase_utils::{fs::find_upwards, yaml};
@@ -288,10 +288,12 @@ impl PackageManager {
 
         let credentials = match self {
             Self::Npm | Self::Nub | Self::Pnpm | Self::Pnpm11 | Self::Pnpm12 => {
+                let env = get_host_environment()?;
                 let rc = NpmrcConfig::load_with_options(LoadOptions {
                     cwd: Some(working_dir.into()),
                     global_prefix: None,
-                    user_config: Some("/userhome/.npmrc".into()),
+                    // ADR-0010.5
+                    user_config: Some(env.home_dir.join(".npmrc").to_path_buf()),
                     skip_project: false,
                     skip_user: false,
                     skip_global: true,

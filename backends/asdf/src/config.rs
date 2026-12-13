@@ -43,6 +43,7 @@ impl AsdfToolConfig {
     }
 
     pub fn get_backend_path(&self) -> AnyResult<VirtualPath> {
+        // ADR-0010.5: proto has no input for a backend's directory
         VirtualPath::create(format!("/proto/backends/asdf/{}", self.get_backend_id()?))
     }
 

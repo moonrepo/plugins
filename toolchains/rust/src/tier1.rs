@@ -279,7 +279,7 @@ pub fn prune_docker(Json(input): Json<PruneDockerInput>) -> FnResult<Json<PruneD
 }
 
 // Paths from the host aren't split into components in WASM on Windows,
-// so compare them as strings instead
+// so compare them as strings instead (ADR-0010.2)
 fn get_relative_path(path: &Path, base: &Path) -> Option<String> {
     let rel = path.to_str()?.strip_prefix(base.to_str()?)?;
     let child = rel.trim_start_matches(['/', '\\']);

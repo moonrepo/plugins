@@ -95,7 +95,7 @@ fn create_script(
         ..Default::default()
     };
 
-    // Resolve the real path since this is executed in the console
+    // Resolve the real path since this is executed in the console (ADR-0010.3)
     input.args.push(
         virtual_script_path
             .to_real_path()?

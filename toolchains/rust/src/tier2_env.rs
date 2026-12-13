@@ -236,6 +236,7 @@ fn install_prebuilt_binstall(
     archive: &str,
     version: Option<&Version>,
 ) -> AnyResult<()> {
+    // ADR-0010.5: moon has no input for a temp directory
     let temp_dir = VirtualPath::new("/moon/temp/rust").join(format!(
         "cargo-binstall-{}",
         SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()

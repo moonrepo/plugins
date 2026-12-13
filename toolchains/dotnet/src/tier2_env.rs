@@ -245,7 +245,7 @@ pub fn build_eval_env(
     )?;
 
     // Point at the muxer inside the root, but only when its existence can be
-    // confirmed. A host path must be virtualized before wasm can stat it,
+    // confirmed. A host path must be virtualized before wasm can stat it (ADR-0010.1),
     // and roots outside the plugin's readable paths cannot be checked at all.
     // Guessing would turn a working evaluation into "command not found", so
     // unverifiable roots keep using the `dotnet` on PATH, as before.

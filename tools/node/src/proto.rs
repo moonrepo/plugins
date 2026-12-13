@@ -279,6 +279,7 @@ pub fn build_instructions(
             "https://github.com/nodejs/node/blob/main/BUILDING.md#windows-prerequisites".into(),
         ));
         output.instructions.extend(vec![
+            // ADR-0010.2 exception: a Windows command that the host runs, not a path in WASM
             BuildInstruction::RunCommand(Box::new(CommandInstruction::new(
                 ".\\vcbuild",
                 ["full-icu"],

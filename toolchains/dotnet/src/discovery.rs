@@ -187,6 +187,7 @@ pub fn installed_sdk_versions(root: &VirtualPath) -> Vec<String> {
 /// without this an SDK proto installed is invisible to dependency and task
 /// inference.
 pub fn proto_sdk_roots() -> Vec<VirtualPath> {
+    // ADR-0010.5: moon has no input for proto's store
     let inventory = VirtualPath::new("/proto/tools/dotnet");
     let mut versions = list_dirs(&inventory);
 

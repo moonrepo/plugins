@@ -313,7 +313,7 @@ fn activate_venv(
     output.paths.push(venv_root.join("Scripts").to_path_buf());
     output.paths.push(venv_root.join("bin").to_path_buf());
 
-    // Env values are passed on as they are, so they need the real path,
+    // Env values are passed on as they are, so they need the real path (ADR-0010.3),
     // which Poetry and `uv pip` install into, unlike `.venv` alone
     let venv_root = venv_root.to_string_lossy().to_string();
 

@@ -430,6 +430,7 @@ impl GoPackageGraph {
                     continue;
                 };
 
+                // ADR-0010.2
                 let relative = relative.replace('\\', "/");
                 let relative = relative.trim_matches('/');
                 let source = match (module_dir.is_empty(), relative.is_empty()) {
