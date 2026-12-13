@@ -65,34 +65,6 @@ the tool directory, was deferred on 2026-12-01.
 
 **Source:** `BUN.md` #1, `DENO.md` #3 and `YARN.md` #16.
 
-
-### Don't fail every task on a lockfile that can't be parsed
-
-- [ ] Log the error and hash without the lockfile
-
-**Problem:** `hasher.optimization` defaults to `accuracy`
-(`crates/config/src/workspace/hasher_config.rs:8-11`), and then any `parse_lock` error fails every
-task that hashes the toolchain (`crates/task-hasher/src/task_hashing.rs:269-285`). A new lockfile
-format breaks every task until the plugin ships a parser. **Live:** Yarn 6's JSON `yarn.lock`
-(`YARN.md` #2) and npm 12's v4 `package-lock.json` (`NPM.md` #1) each failed every task in the
-workspace.
-
-**Change:** log the error and hash the task without that lockfile's versions. `BUN.md` #8 (D1)
-proposes the same in the plugin, for a `bun.lockb` that `bun` can't read.
-
-**Source:** `YARN.md` #2, `NPM.md` #1 and `BUN.md` #8.
-
-### Port moonrepo/moon#2799 to `develop-3.0`
-
-- [ ] Port the inherited-version hashing fix
-- [ ] Add an end-to-end hashing test
-
-moonrepo/moon#2799 (`crates/task-hasher/src/task_hashing.rs`) is on `master` but not `develop-3.0`.
-Add an end-to-end test when porting it. The `tc-tier2` test plugin on 3.0 parses manifests and
-lockfiles, and `master`'s doesn't.
-
-**Source:** `RUST_INHERITED_VERSIONS.md`.
-
 ## Project graph
 
 ### Let plugins return input globs
