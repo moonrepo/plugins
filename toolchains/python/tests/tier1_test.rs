@@ -448,6 +448,26 @@ build-backend = "poetry.core.masonry.api"
         }
 
         #[tokio::test(flavor = "multi_thread")]
+        async fn doesnt_stub_for_uv_or_poetry() {
+            for package_manager in ["poetry", "uv"] {
+                let sandbox = create_empty_moon_sandbox();
+                sandbox.create_file("in/pyproject.toml", "[project]\nname = \"a\"\n");
+                sandbox.create_file("in/a/__init__.py", "");
+
+                assert!(
+                    scaffold(
+                        &sandbox,
+                        ScaffoldDockerPhase::Configs,
+                        Some(ProjectFragment::default()),
+                        json!({ "packageManager": package_manager }),
+                    )
+                    .await
+                    .is_empty()
+                );
+            }
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
         async fn keeps_copied_files() {
             let sandbox = create_empty_moon_sandbox();
             sandbox.create_file("in/a/__init__.py", "x = 1");

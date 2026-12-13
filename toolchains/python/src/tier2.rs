@@ -18,7 +18,7 @@ use starbase_utils::fs;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::rc::Rc;
-use toolchain_common::{DirCache, RootLocator, skip_unparsable_file};
+use toolchain_common::{DirCache, RootLocator, get_docker_phase, skip_unparsable_file};
 
 #[plugin_fn]
 pub fn define_requirements(
@@ -452,7 +452,26 @@ pub fn install_dependencies(
         return Ok(Json(output));
     };
 
-    output.installed = Some(venv_has_packages(&input.root.join(&config.venv_name))?);
+    let venv_dir = input.root.join(&config.venv_name);
+
+    // `docker setup` only has manifests and lockfiles, so uv and Poetry install
+    // the third-party packages there, and the local ones once the sources are
+    // copied. pip can't skip them, so `scaffold_docker` stubs them instead
+    let docker_phase = match package_manager {
+        PythonPackageManager::Poetry | PythonPackageManager::Uv => {
+            get_docker_phase(&input.context.workspace_root)
+        }
+        _ => None,
+    };
+
+    // moon skips the install when its fingerprint matches the one that
+    // `docker setup` stored, so report the local packages as missing
+    output.installed = Some(
+        venv_has_packages(&venv_dir)?
+            && (docker_phase != Some(ScaffoldDockerPhase::Sources)
+                || venv_has_local_packages(&venv_dir)?
+                || !has_local_packages(&input.root)?),
+    );
 
     // `uv pip` installs with the pip toolchain's args (D1)
     let package_manager_id = match package_manager {
@@ -476,7 +495,7 @@ pub fn install_dependencies(
                 &input.root,
                 package_manager,
                 input.production,
-                &input.root.join(&config.venv_name),
+                &venv_dir,
                 &mut cmd.args,
             )? {
                 return Ok(Json(output));
@@ -531,6 +550,19 @@ pub fn install_dependencies(
             cmd
         }
     };
+
+    if docker_phase == Some(ScaffoldDockerPhase::Configs) {
+        let args: &[&str] = match package_manager {
+            PythonPackageManager::Uv => &["--no-install-local"],
+            _ => &["--no-root", "--no-directory"],
+        };
+
+        for arg in args {
+            if !has_arg(&package_manager_config.install_args, arg) {
+                command.args.push(arg.to_string());
+            }
+        }
+    }
 
     command.args.extend(package_manager_config.install_args);
 
@@ -653,6 +685,37 @@ fn venv_has_packages(venv_dir: &VirtualPath) -> AnyResult<bool> {
     }
 
     Ok(false)
+}
+
+/// Whether a local package, like the project or a workspace member, is installed
+/// into the venv, which installers record with a `dir_info` in its `.dist-info`'s
+/// `direct_url.json` (PEP 610).
+fn venv_has_local_packages(venv_dir: &VirtualPath) -> AnyResult<bool> {
+    for dir in find_site_packages_dirs(venv_dir)? {
+        for entry in fs::read_dir(&dir)? {
+            let direct_url = entry.path().join("direct_url.json");
+
+            if direct_url.exists() && fs::read_file(&direct_url)?.contains("\"dir_info\"") {
+                return Ok(true);
+            }
+        }
+    }
+
+    Ok(false)
+}
+
+/// Whether the root installs local packages: the project, when a backend builds
+/// it, or a uv workspace's members.
+fn has_local_packages(root: &VirtualPath) -> AnyResult<bool> {
+    let path = root.join("pyproject.toml");
+
+    if !path.exists() {
+        return Ok(false);
+    }
+
+    let manifest = PyProjectToml::load(path)?;
+
+    Ok(manifest.has_build_system() || manifest.is_uv_workspace())
 }
 
 fn find_site_packages_dirs(venv_dir: &VirtualPath) -> AnyResult<Vec<PathBuf>> {

@@ -41,9 +41,14 @@
   development dependencies, uv sources inherited from the workspace root, uv `path` sources, and
   Poetry `path` dependencies. Poetry 1.x projects, with only `[tool.poetry]`, now get an alias.
 - `moon docker scaffold` no longer copies venvs into the sources skeleton.
+- `moon docker setup` with uv or Poetry now installs only third-party packages, with
+  `uv sync --no-install-local` (uv 0.8.14+) or `poetry install --no-root --no-directory`
+  (Poetry 1.8+), as the configs skeleton has no sources to build local packages from. The next
+  install, once the sources are copied, installs them. Requires moon to write the phase to
+  `dockerManifest.json`.
 - `moon docker scaffold` now stubs each project's `__init__.py` files, and the readme and license
-  files that its `pyproject.toml` points to, in the configs skeleton, and copies `setup.py` and
-  `setup.cfg`. `docker setup` failed to build local packages without them.
+  files that its `pyproject.toml` points to, in the configs skeleton for pip and `uv pip`, and
+  copies `setup.py` and `setup.cfg`. `docker setup` failed to build local packages without them.
 - Task hashes now include every declared dependency, by scope: optional dependencies,
   `[dependency-groups]`, `tool.uv.dev-dependencies`, `[build-system].requires` and the Poetry
   tables. A requirement without a version, or with one that can't be parsed like `~=1.4.2`, now

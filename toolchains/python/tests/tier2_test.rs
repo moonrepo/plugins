@@ -1373,7 +1373,7 @@ members = ["packages/*"]
                 .install_dependencies(InstallDependenciesInput {
                     context: MoonContext {
                         working_dir: plugin.plugin.to_virtual_path(sandbox.path()),
-                        ..Default::default()
+                        workspace_root: plugin.plugin.to_virtual_path(sandbox.path()),
                     },
                     root: VirtualPath::new(sandbox.path()),
                     toolchain_config,
@@ -1423,6 +1423,47 @@ members = ["packages/*"]
                 get_install_args(&sandbox, json!({ "packageManager": "uv" }), false, vec![]).await,
                 Some(strings(&["uv", "sync", "--no-progress"]))
             );
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn skips_local_packages_in_docker_setup() {
+            for (package_manager, configs, sources) in [
+                (
+                    "uv",
+                    vec!["uv", "sync", "--no-install-local", "--no-progress"],
+                    vec!["uv", "sync", "--no-progress"],
+                ),
+                (
+                    "poetry",
+                    vec!["poetry", "install", "--no-root", "--no-directory"],
+                    vec!["poetry", "install"],
+                ),
+                // pip can't skip them, so they're stubbed instead
+                (
+                    "pip",
+                    vec!["python", "-m", "pip", "install", "-r", "requirements.txt"],
+                    vec!["python", "-m", "pip", "install", "-r", "requirements.txt"],
+                ),
+            ] {
+                let sandbox = create_empty_moon_sandbox();
+                sandbox.create_file("pyproject.toml", "[project]\nname = \"a\"\n");
+                sandbox.create_file("requirements.txt", "requests\n");
+                let config = json!({ "packageManager": package_manager });
+
+                sandbox.create_file("dockerManifest.json", r#"{"phase": "configs"}"#);
+
+                assert_eq!(
+                    get_install_args(&sandbox, config.clone(), false, vec![]).await,
+                    Some(strings(&configs))
+                );
+
+                sandbox.create_file("dockerManifest.json", r#"{"phase": "sources"}"#);
+
+                assert_eq!(
+                    get_install_args(&sandbox, config, false, vec![]).await,
+                    Some(strings(&sources))
+                );
+            }
         }
 
         #[tokio::test(flavor = "multi_thread")]
@@ -2316,6 +2357,67 @@ members = ["packages/*"]
             );
 
             assert_eq!(actual, expected);
+        }
+
+        async fn is_installed_in_docker(sandbox: &MoonWasmSandbox) -> Option<bool> {
+            let plugin = sandbox.create_toolchain("python").await;
+
+            plugin
+                .install_dependencies(InstallDependenciesInput {
+                    context: MoonContext {
+                        workspace_root: plugin.plugin.to_virtual_path(sandbox.path()),
+                        ..Default::default()
+                    },
+                    root: VirtualPath::new(sandbox.path()),
+                    toolchain_config: json!({ "packageManager": "uv" }),
+                    ..Default::default()
+                })
+                .await
+                .installed
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn reports_local_packages_missing_after_docker_setup() {
+            let sandbox = create_empty_moon_sandbox();
+            sandbox.create_file(
+                "pyproject.toml",
+                "[project]\nname = \"a\"\n\n[build-system]\nbuild-backend = \"uv_build\"\n",
+            );
+            sandbox.create_file(
+                ".venv/lib/python3.14/site-packages/requests-2.32.3.dist-info/METADATA",
+                "",
+            );
+
+            assert_eq!(is_installed_in_docker(&sandbox).await, Some(true));
+
+            sandbox.create_file("dockerManifest.json", r#"{"phase": "configs"}"#);
+
+            assert_eq!(is_installed_in_docker(&sandbox).await, Some(true));
+
+            // Once the sources are copied, until the project is installed
+            sandbox.create_file("dockerManifest.json", r#"{"phase": "sources"}"#);
+
+            assert_eq!(is_installed_in_docker(&sandbox).await, Some(false));
+
+            sandbox.create_file(
+                ".venv/lib/python3.14/site-packages/a-0.1.0.dist-info/direct_url.json",
+                r#"{"url": "file:///app", "dir_info": {"editable": true}}"#,
+            );
+
+            assert_eq!(is_installed_in_docker(&sandbox).await, Some(true));
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn reports_installed_in_docker_without_local_packages() {
+            let sandbox = create_empty_moon_sandbox();
+            sandbox.create_file("pyproject.toml", "[project]\nname = \"a\"\n");
+            sandbox.create_file("dockerManifest.json", r#"{"phase": "sources"}"#);
+            sandbox.create_file(
+                ".venv/lib/python3.14/site-packages/requests-2.32.3.dist-info/METADATA",
+                "",
+            );
+
+            assert_eq!(is_installed_in_docker(&sandbox).await, Some(true));
         }
 
         #[tokio::test(flavor = "multi_thread")]

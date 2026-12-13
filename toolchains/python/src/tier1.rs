@@ -173,15 +173,23 @@ pub fn scaffold_docker(
 ) -> FnResult<Json<ScaffoldDockerOutput>> {
     let mut output = ScaffoldDockerOutput::default();
 
-    // `docker setup` installs local packages from the configs skeleton, which only
-    // has manifests and lockfiles, and build backends fail without the package's
-    // modules, or the files that its manifest points to. So stub them, and the
-    // sources phase lays the real files over the stubs (D5).
     if input.phase != ScaffoldDockerPhase::Configs || input.project.is_none() {
         return Ok(Json(output));
     }
 
     let config = parse_toolchain_config_schema::<PythonToolchainConfig>(input.toolchain_config)?;
+
+    // pip installs local packages in `docker setup` from the configs skeleton,
+    // which only has manifests and lockfiles, and build backends fail without the
+    // package's modules, or the files that its manifest points to. So stub them,
+    // and the sources phase lays the real files over the stubs (D5). uv and
+    // Poetry skip local packages there instead, see `install_dependencies`
+    if matches!(
+        config.package_manager,
+        Some(PythonPackageManager::Poetry | PythonPackageManager::Uv)
+    ) {
+        return Ok(Json(output));
+    }
 
     for path in get_stub_paths(&input.input_dir, &config.venv_name)? {
         let file = input.output_dir.join(path);

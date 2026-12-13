@@ -6875,6 +6875,7 @@ dependencies = [
  "moon_pdk_api",
  "rustc-hash",
  "starbase_sandbox",
+ "starbase_utils",
 ]
 
 [[package]]

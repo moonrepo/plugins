@@ -1,4 +1,7 @@
-use moon_pdk_api::UnresolvedVersionSpec;
+use crate::debug;
+use moon_pdk_api::{ScaffoldDockerPhase, UnresolvedVersionSpec};
+use starbase_utils::json::{self, JsonValue};
+use std::path::Path;
 
 /// The tag of a toolchain's default Docker image for its configured version:
 ///
@@ -30,9 +33,62 @@ pub fn get_docker_image_tag(
     .unwrap_or_else(|| "latest".into())
 }
 
+/// The phase of the skeleton that `moon docker scaffold` copied the workspace
+/// from, like `configs` for `moon docker setup`, from the manifest it writes to
+/// each skeleton's root. The sources skeleton's manifest replaces the configs
+/// one when it's copied over. `None` outside Docker, or when moon doesn't write
+/// the phase (ADR-0008.8).
+pub fn get_docker_phase(workspace_root: impl AsRef<Path>) -> Option<ScaffoldDockerPhase> {
+    let path = workspace_root.as_ref().join("dockerManifest.json");
+
+    if !path.exists() {
+        return None;
+    }
+
+    let manifest: JsonValue = match json::read_file(&path) {
+        Ok(manifest) => manifest,
+        Err(error) => {
+            debug!("Skipping the Docker manifest, as it couldn't be parsed: {error}");
+
+            return None;
+        }
+    };
+
+    json::serde_json::from_value(manifest.get("phase")?.clone()).ok()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use starbase_sandbox::create_empty_sandbox;
+
+    #[test]
+    fn reads_the_docker_phase() {
+        let sandbox = create_empty_sandbox();
+
+        assert_eq!(get_docker_phase(sandbox.path()), None);
+
+        sandbox.create_file("dockerManifest.json", r#"{"focusedProjects": []}"#);
+        assert_eq!(get_docker_phase(sandbox.path()), None);
+
+        sandbox.create_file("dockerManifest.json", r#"{"phase": "configs"}"#);
+        assert_eq!(
+            get_docker_phase(sandbox.path()),
+            Some(ScaffoldDockerPhase::Configs)
+        );
+
+        sandbox.create_file("dockerManifest.json", r#"{"phase": "sources"}"#);
+        assert_eq!(
+            get_docker_phase(sandbox.path()),
+            Some(ScaffoldDockerPhase::Sources)
+        );
+
+        sandbox.create_file("dockerManifest.json", r#"{"phase": "other"}"#);
+        assert_eq!(get_docker_phase(sandbox.path()), None);
+
+        sandbox.create_file("dockerManifest.json", "{");
+        assert_eq!(get_docker_phase(sandbox.path()), None);
+    }
 
     fn tag(version: &str) -> String {
         get_docker_image_tag(
