@@ -3922,11 +3922,11 @@ dependencies = [
 
 [[package]]
 name = "npmrc-config-rs"
-version = "0.1.1"
+version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4b23d3d410e3729146ace7f01954bd00ec13559a8078c28d1c6a79faef8dae96"
+checksum = "daa1b87e17fd740595c45bf8a88a555900ba729cbf115a4690c3856f72648a68"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "dirs 6.0.0",
  "regex",
  "thiserror 2.0.21",

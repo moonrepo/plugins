@@ -22,7 +22,7 @@ tool_common = { path = "../../crates/tool-common" }
 lang_javascript_common = { path = "../../crates/lang-javascript-common" }
 extism-pdk = { workspace = true, optional = true }
 nodejs_package_json = { workspace = true }
-npmrc-config-rs = "0.1.1"
+npmrc-config-rs = "0.2.1"
 proto_pdk = { workspace = true, optional = true }
 rustc-hash = { workspace = true }
 regex = { workspace = true, features = ["unicode"] }
