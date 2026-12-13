@@ -2,6 +2,7 @@ use crate::config::GoToolchainConfig;
 use crate::go_mod::{Replacement, parse_go_mod};
 use crate::go_work::GoWork;
 use extism_pdk::*;
+use go_tool::version::to_go_version;
 use moon_config::LanguageType;
 use moon_pdk::parse_toolchain_config;
 use moon_pdk_api::*;
@@ -72,11 +73,16 @@ pub fn define_docker_metadata(
 ) -> FnResult<Json<DefineDockerMetadataOutput>> {
     let config = parse_toolchain_config::<GoToolchainConfig>(input.toolchain_config)?;
 
+    let tag = match &config.version {
+        // ADR-0011.1 exception: `golang` tags pre-releases like Go, like `1.26rc1`
+        Some(UnresolvedVersionSpec::Version(version)) if version.prerelease.is_some() => {
+            to_go_version(&VersionSpec::Version(version.clone()))
+        }
+        version => get_docker_image_tag(version.as_ref(), |_| None),
+    };
+
     Ok(Json(DefineDockerMetadataOutput {
-        default_image: Some(format!(
-            "golang:{}",
-            get_docker_image_tag(config.version.as_ref(), |_| None)
-        )),
+        default_image: Some(format!("golang:{tag}")),
         ..Default::default()
     }))
 }

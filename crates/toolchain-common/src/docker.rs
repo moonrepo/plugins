@@ -12,6 +12,8 @@ use std::path::Path;
 ///   upper bound like `<=1.4` keeps its version, the newest it allows.
 /// - An alias, or `canary`, is the tag that `alias_tag` returns, otherwise `latest`.
 /// - A range, a wildcard, and no version are `latest`.
+///
+/// Toolchains build their default image's tag with this (ADR-0011.1 and ADR-0011.2).
 pub fn get_docker_image_tag(
     version: Option<&UnresolvedVersionSpec>,
     alias_tag: impl Fn(&str) -> Option<String>,

@@ -51,7 +51,7 @@ pub fn define_docker_metadata(
 ) -> FnResult<Json<DefineDockerMetadataOutput>> {
     let config = parse_toolchain_config::<DenoToolchainConfig>(input.toolchain_config)?;
 
-    // Deno only tags full versions, like `2.9.8`, and `latest`
+    // ADR-0011.1 exception: Deno only tags full versions, like `2.9.8`, and `latest`
     let tag = match &config.version {
         version @ Some(UnresolvedVersionSpec::Version(_)) => {
             get_docker_image_tag(version.as_ref(), |_| None)

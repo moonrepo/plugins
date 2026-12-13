@@ -79,6 +79,7 @@ pub fn define_docker_metadata(
 // The official image has no channel tags, and a synced
 // `rust-toolchain.toml` selects the exact toolchain anyways
 fn get_docker_image(version: Option<&UnresolvedVersionSpec>) -> String {
+    // ADR-0011.1 exception: nightlies use another image
     match version {
         Some(version)
             if version.is_canary()

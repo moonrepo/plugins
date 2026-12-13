@@ -147,7 +147,7 @@ pub fn define_docker_metadata(
     let config = parse_toolchain_config_schema::<PythonToolchainConfig>(input.toolchain_config)?;
 
     let tag = match &config.version {
-        // Docker Hub uses CPython's form for pre-releases, like `3.15.0rc2`
+        // ADR-0011.1 exception: Docker Hub uses CPython's form for pre-releases, like `3.15.0rc2`
         Some(UnresolvedVersionSpec::Version(version)) => to_python_version(version),
         // Aliases like `stable` aren't tags
         version => get_docker_image_tag(version.as_ref(), |_| None),

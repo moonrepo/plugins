@@ -36,6 +36,8 @@ mod go_toolchain_tier1 {
                 (json!(null), "golang:latest"),
                 (json!("latest"), "golang:latest"),
                 (json!("1.69.0"), "golang:1.69.0"),
+                (json!("1.26.0-rc1"), "golang:1.26rc1"),
+                (json!("1.20.0-rc1"), "golang:1.20rc1"),
                 (json!("1.24"), "golang:1.24"),
                 (json!("~1.24"), "golang:1.24"),
                 (json!("^1.22.0"), "golang:1.22.0"),

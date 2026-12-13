@@ -72,6 +72,8 @@
   until another input changes.
 - Fixed the default Docker image for partial versions and requirements, like `1.24` or `^1.22.0`,
   which became invalid tags like `golang:~1.24`.
+- Fixed the default Docker image for pre-releases, like `1.26.0-rc1`, which became tags that don't
+  exist, like `golang:1.26.0-rc1`. It now uses Go's form, like `golang:1.26rc1`.
 - Fixed the globals directory not being on `PATH` for tasks when no `version` is configured, so
   binaries from `bins` weren't found.
 - Fixed task hashes ignoring Go's target variables set on the host, like `GOOS=linux` for a cross

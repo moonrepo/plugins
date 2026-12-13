@@ -108,5 +108,5 @@ defines the process.
 | [0008](docs/adr/0008-parse-other-tools-formats-leniently.md)         | accepted | All crates    | Skip what can't be parsed in other tools' formats, instead of failing    |
 | [0009](docs/adr/0009-skip-unparsable-manifests-and-lockfiles.md)     | accepted | Toolchains    | Parse hooks warn and skip a file they can't parse, instead of failing    |
 | [0010](docs/adr/0010-virtual-paths-in-wasm-real-paths-in-strings.md) | accepted | All crates    | Virtual paths inside WASM, real paths in what the host passes on as is   |
+| [0011](docs/adr/0011-default-docker-image-tags.md)                   | accepted | Toolchains    | Default Docker images are published tags inside the configured version   |
 | [draft](docs/adr/draft-cache-expensive-work-in-memory.md)            | proposed | All crates    | Cache expensive work in memory, and never fail on a var write            |
-| [draft](docs/adr/draft-default-docker-image-tags.md)                 | proposed | Toolchains    | Default Docker images are published tags inside the configured version   |

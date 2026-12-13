@@ -56,6 +56,7 @@ fn get_alias_tag(alias: &str) -> Option<String> {
     match alias {
         "lts" | "lts-latest" | "stable" => Some("lts".into()),
         "canary" | "latest" | "node" => None,
+        // ADR-0011.3 exception: LTS codenames, like `jod` for `lts-jod`
         _ => Some(
             alias
                 .strip_prefix("lts-")
@@ -73,9 +74,10 @@ pub fn define_docker_metadata(
     let config = parse_toolchain_config::<NodeToolchainConfig>(input.toolchain_config)?;
 
     let tag = match &config.version {
-        // Images are for production, and `latest` follows the Current release
+        // ADR-0011.1 exception: Images are for production, and `latest`
+        // follows the Current release
         None => "lts".into(),
-        // Pre-releases aren't published as images
+        // ADR-0011.1 exception: Pre-releases aren't published as images
         Some(UnresolvedVersionSpec::Version(version)) if version.prerelease.is_some() => {
             "latest".into()
         }
