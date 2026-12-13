@@ -5,25 +5,26 @@ members = ["backends/*", "crates/*", "extensions/*", "tools/*", "toolchains/*"]
 [workspace.dependencies]
 # Common
 extism-pdk = { version = "1.4.1" }
-indexmap = "2.14.2"
-regex = { version = "1.13.1", default-features = false, features = ["std"] }
-rustc-hash = "2.1.2"
+indexmap = "2.15.0"
+regex = { version = "1.13.2", default-features = false, features = ["std"] }
+rustc-hash = "2.1.4"
 schematic = { version = "0.21.3", default-features = false, features = [
     "schema",
 ] }
-serde = { version = "1.0.228", features = ["derive"] }
-serde_json = { version = "1.0.150", features = ["preserve_order"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
 serial_test = "4.0.1"
 shell-words = "1.1.1"
 starbase_sandbox = "0.12.1"
-starbase_utils = { version = "0.14.11", default-features = false, features = [
+starbase_utils = { version = "0.14.14", default-features = false, features = [
     "editor-config",
 ] }
-tokio = { version = "1.53.1", features = ["full"] }
-toml = { version = "1.1.6", default-features = false, features = [
+tokio = { version = "1.54.2", features = ["full"] }
+toml = { version = "1.2.1", default-features = false, features = [
     "parse",
     "serde",
 ] }
+winnow = "1.0.5"
 
 # moon
 # moon_common = { version = "2.1.0" }
@@ -42,9 +43,9 @@ moon_project = { path = "../../moon/crates/project" }
 moon_target = { path = "../../moon/crates/target" }
 
 # proto
-proto_pdk = { version = "0.37.3" }
-proto_pdk_api = { version = "0.36.3" }
-proto_pdk_test_utils = { version = "0.52.3" }
+proto_pdk = { version = "0.38.0" }
+proto_pdk_api = { version = "0.37.0" }
+proto_pdk_test_utils = { version = "0.53.0" }
 # proto_pdk = { path = "../../proto/crates/pdk" }
 # proto_pdk_api = { path = "../../proto/crates/pdk-api" }
 # proto_pdk_test_utils = { path = "../../proto/crates/pdk-test-utils" }

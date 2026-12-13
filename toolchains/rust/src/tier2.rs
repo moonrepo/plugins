@@ -446,7 +446,7 @@ pub fn parse_manifest(
             out_deps.insert(
                 name.to_owned(),
                 match in_dep {
-                    Dependency::Simple(req) => match parse_requirement(req) {
+                    Dependency::Simple(req) => match parse_requirement(req.to_string()) {
                         Some(version) => ManifestDependency::Version(version),
                         None => continue,
                     },
@@ -474,7 +474,10 @@ pub fn parse_manifest(
                                 features: cfg.features.clone(),
                                 path: cfg.path.as_ref().map(PathBuf::from),
                                 url: cfg.git.clone(),
-                                version: cfg.version.as_deref().and_then(parse_requirement),
+                                version: cfg
+                                    .version
+                                    .as_ref()
+                                    .and_then(|req| parse_requirement(req.to_string())),
                                 ..Default::default()
                             })
                         }
@@ -489,7 +492,7 @@ pub fn parse_manifest(
     if let Some(package) = &manifest.package {
         // ADR-0008.5
         if let Ok(version) = package.version.get() {
-            output.version = Version::parse(version)
+            output.version = Version::parse(version.to_string())
                 .inspect_err(|error| debug!("Skipping the version in Cargo.toml: {error}"))
                 .ok();
         }
@@ -529,7 +532,7 @@ pub fn parse_manifest(
 
 // Cargo treats bare requirements (`1.2.3`) as caret, so they can match the
 // resolved version in the lockfile. Unsupported syntax is skipped (ADR-0008.5).
-fn parse_requirement(req: &str) -> Option<UnresolvedVersionSpec> {
+fn parse_requirement(req: String) -> Option<UnresolvedVersionSpec> {
     let req = req.trim();
 
     if req.starts_with(|ch: char| ch.is_ascii_digit()) {
