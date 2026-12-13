@@ -24,7 +24,8 @@
   Windows. The failure is logged as a warning, and its `install-cargo-binstall` operation fails
   without an error, as moon fails the environment setup for an operation's error.
 - Panics now report their message, instead of an `unreachable` WASM trap error.
-- `Cargo.lock` parse errors now name the lockfile.
+- A `Cargo.lock` or `Cargo.toml` that can't be parsed is now skipped with a warning that names it,
+  instead of failing every task that hashes it.
 - Dependencies are now reported as installed when `Cargo.lock` exists, instead of moon checking for
   `target`. With `CARGO_TARGET_DIR` set elsewhere, every run was a first install.
 

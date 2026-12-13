@@ -17,7 +17,7 @@ use moon_pdk::{
 use moon_pdk_api::*;
 use starbase_utils::fs;
 use std::collections::BTreeMap;
-use toolchain_common::DirCache;
+use toolchain_common::{DirCache, skip_unparsable_file};
 
 #[host_fn]
 extern "ExtismHost" {
@@ -127,11 +127,12 @@ pub fn install_dependencies(
 
 #[plugin_fn]
 pub fn parse_lock(Json(input): Json<ParseLockInput>) -> FnResult<Json<ParseLockOutput>> {
-    let mut output = ParseLockOutput::default();
+    Ok(Json(skip_unparsable_file(&input.path, load_lock(&input))?))
+}
 
-    // ADR-0008.8
-    let lock = parse_lock_file(&fs::read_file(&input.path)?)
-        .map_err(|error| anyhow!("Failed to parse <file>{}</file>: {error}", input.path))?;
+fn load_lock(input: &ParseLockInput) -> AnyResult<ParseLockOutput> {
+    let mut output = ParseLockOutput::default();
+    let lock = parse_lock_file(&fs::read_file(&input.path)?)?;
 
     // Dedupe identical entries across target frameworks.
     for entries in lock.dependencies.into_values() {
@@ -171,7 +172,7 @@ pub fn parse_lock(Json(input): Json<ParseLockInput>) -> FnResult<Json<ParseLockO
         }
     }
 
-    Ok(Json(output))
+    Ok(output)
 }
 
 #[plugin_fn]
@@ -204,6 +205,7 @@ pub fn parse_manifest(
         return Ok(Json(output));
     }
 
+    // ADR-0009: An exception, as MSBuild's failures aren't parse errors
     let evaluation = match evaluate_project(&real_path, &eval_env) {
         Ok(evaluation) => evaluation,
         Err(error) => {

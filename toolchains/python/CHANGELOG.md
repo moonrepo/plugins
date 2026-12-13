@@ -56,7 +56,8 @@
   requirements file, as uv does. pip needs 25.1 or later in the venv, so older pips skip the group.
 - Task commands `pip3` and `uvx` are now detected, and so is the `.python-versions` file.
 - Panics now report their message, instead of an `unreachable` WASM trap error.
-- Lockfile parse errors now name the lockfile.
+- A lockfile or manifest that can't be parsed, like `uv.lock` or `pyproject.toml`, is now skipped
+  with a warning that names it, instead of failing every task that hashes it.
 - Dependencies are now reported as installed once the venv has packages besides pip, setuptools
   and wheel. In CI, moon skips the install when they are, like when the venv is restored from a
   cache.

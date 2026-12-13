@@ -4,6 +4,8 @@
 
 #### 🚀 Updates
 
+- A `packages.lock.json` that can't be parsed is now skipped with a warning, instead of failing
+  every task that hashes it.
 - Updated to support moon v3 release.
 - `Directory.Packages.props` versions are now inheritable dependencies, which moon v3 resolves
   versionless `PackageReference`s from, instead of dependencies of a project at its root.

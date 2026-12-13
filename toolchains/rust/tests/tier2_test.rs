@@ -686,6 +686,23 @@ mod rust_toolchain_tier2 {
         use super::*;
 
         #[tokio::test(flavor = "multi_thread")]
+        async fn skips_a_lockfile_that_cant_be_parsed() {
+            let sandbox = create_empty_moon_sandbox();
+            sandbox.create_file("Cargo.lock", r#"[[package"#);
+
+            let plugin = sandbox.create_toolchain("rust").await;
+
+            let output = plugin
+                .parse_lock(ParseLockInput {
+                    path: VirtualPath::new(sandbox.path().join("Cargo.lock")),
+                    ..Default::default()
+                })
+                .await;
+
+            assert!(output.dependencies.is_empty());
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
         async fn parses() {
             let sandbox = create_moon_sandbox("files");
             let plugin = sandbox.create_toolchain("rust").await;
@@ -735,6 +752,23 @@ mod rust_toolchain_tier2 {
 
     mod parse_manifest {
         use super::*;
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn skips_a_manifest_that_cant_be_parsed() {
+            let sandbox = create_empty_moon_sandbox();
+            sandbox.create_file("Cargo.toml", r#"[package"#);
+
+            let plugin = sandbox.create_toolchain("rust").await;
+
+            let output = plugin
+                .parse_manifest(ParseManifestInput {
+                    path: VirtualPath::new(sandbox.path().join("Cargo.toml")),
+                    ..Default::default()
+                })
+                .await;
+
+            assert_eq!(output, ParseManifestOutput::default());
+        }
 
         #[tokio::test(flavor = "multi_thread")]
         async fn parses_workspace() {

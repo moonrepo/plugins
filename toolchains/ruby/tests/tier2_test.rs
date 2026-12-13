@@ -650,6 +650,23 @@ mod ruby_toolchain_tier2_ecosystem {
         use super::*;
 
         #[tokio::test(flavor = "multi_thread")]
+        async fn skips_a_lockfile_that_cant_be_parsed() {
+            let sandbox = create_empty_moon_sandbox();
+            sandbox.create_file("Gemfile.lock", r#"not a lockfile"#);
+
+            let plugin = sandbox.create_toolchain("ruby").await;
+
+            let output = plugin
+                .parse_lock(ParseLockInput {
+                    path: VirtualPath::new(sandbox.path().join("Gemfile.lock")),
+                    ..Default::default()
+                })
+                .await;
+
+            assert!(output.dependencies.is_empty());
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
         async fn maps_specs_to_dependencies() {
             let sandbox = create_empty_moon_sandbox();
             sandbox.create_file(

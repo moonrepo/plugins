@@ -2736,6 +2736,23 @@ members = ["packages/*"]
         use super::*;
 
         #[tokio::test(flavor = "multi_thread")]
+        async fn skips_a_lockfile_that_cant_be_parsed() {
+            let sandbox = create_empty_moon_sandbox();
+            sandbox.create_file("uv.lock", r#"[[package"#);
+
+            let plugin = sandbox.create_toolchain("python").await;
+
+            let output = plugin
+                .parse_lock(ParseLockInput {
+                    path: VirtualPath::new(sandbox.path().join("uv.lock")),
+                    ..Default::default()
+                })
+                .await;
+
+            assert!(output.dependencies.is_empty());
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
         async fn parses_hashed_requirements_txt() {
             let sandbox = create_empty_moon_sandbox();
             sandbox.create_file(
@@ -2964,6 +2981,23 @@ files = []
 
     mod parse_manifest {
         use super::*;
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn skips_a_manifest_that_cant_be_parsed() {
+            let sandbox = create_empty_moon_sandbox();
+            sandbox.create_file("pyproject.toml", r#"[project"#);
+
+            let plugin = sandbox.create_toolchain("python").await;
+
+            let output = plugin
+                .parse_manifest(ParseManifestInput {
+                    path: VirtualPath::new(sandbox.path().join("pyproject.toml")),
+                    ..Default::default()
+                })
+                .await;
+
+            assert_eq!(output, ParseManifestOutput::default());
+        }
 
         #[tokio::test(flavor = "multi_thread")]
         async fn skips_requirements_that_cant_be_parsed() {

@@ -26,6 +26,8 @@
 
 #### 🚀 Updates
 
+- A `Gemfile.lock` that can't be parsed is now skipped with a warning, instead of silently, and a
+  `Gemfile` or `Gemfile.lock` that can't be read no longer fails every task that hashes it.
 - Updated to support moon v3 release.
 - Local gems in subdirectories of a Gemfile, like `gem "billing", path: "libs/billing"`, are now
   reported as members of its dependency root, so their projects get the root's install. Commands

@@ -4,6 +4,8 @@
 
 #### 🚀 Updates
 
+- A `deno.json` that can't be parsed is now skipped with a warning, instead of failing every task
+  that hashes it.
 - Updated to support moon v3 release.
 - Panics now report their message, instead of an `unreachable` WASM trap error.
 - `dx`, which `deno x --install-alias` creates, is now a Deno executable.

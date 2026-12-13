@@ -730,6 +730,23 @@ mod dotnet_toolchain_tier2 {
         use super::*;
 
         #[tokio::test(flavor = "multi_thread")]
+        async fn skips_a_lockfile_that_cant_be_parsed() {
+            let sandbox = create_empty_moon_sandbox();
+            sandbox.create_file("packages.lock.json", r#"{"#);
+
+            let plugin = sandbox.create_toolchain("dotnet").await;
+
+            let output = plugin
+                .parse_lock(ParseLockInput {
+                    path: VirtualPath::new(sandbox.path().join("packages.lock.json")),
+                    ..Default::default()
+                })
+                .await;
+
+            assert!(output.dependencies.is_empty());
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
         async fn parses_generated_lockfile() {
             let sandbox = create_moon_sandbox("locked");
             let plugin = sandbox.create_toolchain("dotnet").await;

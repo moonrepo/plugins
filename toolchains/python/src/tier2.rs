@@ -18,7 +18,7 @@ use starbase_utils::fs;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::rc::Rc;
-use toolchain_common::{DirCache, RootLocator};
+use toolchain_common::{DirCache, RootLocator, skip_unparsable_file};
 
 #[plugin_fn]
 pub fn define_requirements(
@@ -709,12 +709,10 @@ pub fn parse_lock(Json(input): Json<ParseLockInput>) -> FnResult<Json<ParseLockO
         _ => Ok(()),
     };
 
-    // ADR-0008.8
-    if let Err(error) = result {
-        return Err(anyhow!("Failed to parse <file>{}</file>: {error}", input.path).into());
-    }
-
-    Ok(Json(output))
+    Ok(Json(skip_unparsable_file(
+        &input.path,
+        result.map(|_| output),
+    )?))
 }
 
 #[plugin_fn]
@@ -723,13 +721,16 @@ pub fn parse_manifest(
 ) -> FnResult<Json<ParseManifestOutput>> {
     let mut output = ParseManifestOutput::default();
 
-    match input.path.file_name().and_then(|name| name.to_str()) {
-        Some("pyproject.toml") => parse_pyproject_toml(&input.path, &mut output)?,
-        Some("requirements.in") => parse_requirements_in(&input.path, &mut output)?,
-        _ => {}
+    let result = match input.path.file_name().and_then(|name| name.to_str()) {
+        Some("pyproject.toml") => parse_pyproject_toml(&input.path, &mut output),
+        Some("requirements.in") => parse_requirements_in(&input.path, &mut output),
+        _ => Ok(()),
     };
 
-    Ok(Json(output))
+    Ok(Json(skip_unparsable_file(
+        &input.path,
+        result.map(|_| output),
+    )?))
 }
 
 #[plugin_fn]

@@ -215,6 +215,23 @@ mod deno_toolchain_tier2 {
         use super::*;
 
         #[tokio::test(flavor = "multi_thread")]
+        async fn skips_a_manifest_that_cant_be_parsed() {
+            let sandbox = create_empty_moon_sandbox();
+            sandbox.create_file("deno.json", r#"{"#);
+
+            let plugin = sandbox.create_toolchain("deno").await;
+
+            let output = plugin
+                .parse_manifest(ParseManifestInput {
+                    path: VirtualPath::new(sandbox.path().join("deno.json")),
+                    ..Default::default()
+                })
+                .await;
+
+            assert_eq!(output, ParseManifestOutput::default());
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
         async fn parses_package() {
             let sandbox = create_moon_sandbox("files");
             let plugin = sandbox.create_toolchain("deno").await;

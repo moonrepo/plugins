@@ -11,7 +11,7 @@ use rubund::parser::{SourceType, parse_lockfile};
 use starbase_utils::fs;
 use std::collections::HashMap;
 use std::path::{Component, Path, PathBuf};
-use toolchain_common::{DirCache, RootLocator};
+use toolchain_common::{DirCache, RootLocator, skip_unparsable_file};
 
 #[host_fn]
 extern "ExtismHost" {
@@ -276,16 +276,21 @@ pub fn extend_task_script(
 
 #[plugin_fn]
 pub fn parse_lock(Json(input): Json<ParseLockInput>) -> FnResult<Json<ParseLockOutput>> {
+    Ok(Json(skip_unparsable_file(&input.path, load_lock(&input))?))
+}
+
+fn load_lock(input: &ParseLockInput) -> AnyResult<ParseLockOutput> {
     let mut output = ParseLockOutput::default();
     let content = fs::read_file(&input.path)?;
     let lock = parse_lockfile(&content);
 
+    // The parser skips what it doesn't recognize instead of failing
     if !content.trim().is_empty()
         && lock.sources.is_empty()
         && lock.specs.is_empty()
         && lock.dependencies.is_empty()
     {
-        return Ok(Json(output));
+        return Err(anyhow!("No gems or sources were found"));
     }
 
     for spec in lock.specs {
@@ -335,7 +340,7 @@ pub fn parse_lock(Json(input): Json<ParseLockInput>) -> FnResult<Json<ParseLockO
             .push(dep);
     }
 
-    Ok(Json(output))
+    Ok(output)
 }
 
 /// Split a lockfile version token into (version, platform). Gem versions never
@@ -382,6 +387,13 @@ fn normalize_gem_version(version: &str) -> String {
 pub fn parse_manifest(
     Json(input): Json<ParseManifestInput>,
 ) -> FnResult<Json<ParseManifestOutput>> {
+    Ok(Json(skip_unparsable_file(
+        &input.path,
+        load_manifest(&input),
+    )?))
+}
+
+fn load_manifest(input: &ParseManifestInput) -> AnyResult<ParseManifestOutput> {
     let mut output = ParseManifestOutput::default();
 
     if matches!(
@@ -395,7 +407,7 @@ pub fn parse_manifest(
         }
     }
 
-    Ok(Json(output))
+    Ok(output)
 }
 
 fn insert_manifest_dep(output: &mut ParseManifestOutput, gem: gemfile::Gem) -> AnyResult<()> {

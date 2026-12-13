@@ -6,7 +6,8 @@
 
 - Updated to support moon v3 release.
 - Panics now report their message, instead of an `unreachable` WASM trap error.
-- Lockfile parse errors now name the lockfile.
+- A lockfile or `package.json` that can't be parsed, like npm 12's `package-lock.json` without a
+  `name`, is now skipped with a warning that names it, instead of failing every task that hashes it.
 - Workspace dependencies declared with a version range, like `"b": "^1.0.0"`, are now project
   dependencies for npm, Yarn and Bun when the workspace package's version satisfies the range, as
   those package managers link them. These new edges can expose dependency cycles.

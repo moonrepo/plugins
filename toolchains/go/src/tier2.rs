@@ -12,7 +12,7 @@ use moon_pdk::{
 use moon_pdk_api::*;
 use starbase_utils::fs;
 use std::path::PathBuf;
-use toolchain_common::{DirCache, RootLocator, append_bin_dir};
+use toolchain_common::{DirCache, RootLocator, append_bin_dir, skip_unparsable_file};
 
 #[plugin_fn]
 pub fn extend_project_graph(
@@ -236,8 +236,12 @@ pub fn install_dependencies(
 
 #[plugin_fn]
 pub fn parse_lock(Json(input): Json<ParseLockInput>) -> FnResult<Json<ParseLockOutput>> {
+    Ok(Json(skip_unparsable_file(&input.path, load_lock(&input))?))
+}
+
+fn load_lock(input: &ParseLockInput) -> AnyResult<ParseLockOutput> {
     let mut output = ParseLockOutput::default();
-    let go_sum = GoSum::parse(fs::read_file(input.path)?)?;
+    let go_sum = GoSum::parse(fs::read_file(&input.path)?)?;
 
     for (module, entries) in go_sum.dependencies {
         output.dependencies.insert(
@@ -256,25 +260,32 @@ pub fn parse_lock(Json(input): Json<ParseLockInput>) -> FnResult<Json<ParseLockO
         );
     }
 
-    Ok(Json(output))
+    Ok(output)
 }
 
 #[plugin_fn]
 pub fn parse_manifest(
     Json(input): Json<ParseManifestInput>,
 ) -> FnResult<Json<ParseManifestOutput>> {
+    Ok(Json(skip_unparsable_file(
+        &input.path,
+        load_manifest(&input),
+    )?))
+}
+
+fn load_manifest(input: &ParseManifestInput) -> AnyResult<ParseManifestOutput> {
     let mut output = ParseManifestOutput::default();
 
     match input.path.file_name().and_then(|name| name.to_str()) {
         Some("go.mod") => {
-            // ADR-0008.8: moon reads every `go.mod` below a root, which
-            // includes intentionally invalid ones in `testdata`
+            // ADR-0009.3: moon reads every `go.mod` below a root, which
+            // includes intentionally invalid ones in `testdata`, so don't warn
             let go_mod = match parse_go_mod(fs::read_file(&input.path)?) {
                 Ok(go_mod) => go_mod,
                 Err(error) => {
                     debug!("Skipping {}, as it can't be parsed: {error}", input.path);
 
-                    return Ok(Json(output));
+                    return Ok(output);
                 }
             };
 
@@ -301,7 +312,7 @@ pub fn parse_manifest(
         _ => {}
     }
 
-    Ok(Json(output))
+    Ok(output)
 }
 
 fn is_bin_installed(

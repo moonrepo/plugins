@@ -12,7 +12,7 @@ use moon_pdk_api::*;
 use rustc_hash::FxHashMap;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
-use toolchain_common::{DirCache, RootLocator, append_bin_dir};
+use toolchain_common::{DirCache, RootLocator, append_bin_dir, skip_unparsable_file};
 
 #[plugin_fn]
 pub fn extend_project_graph(
@@ -402,10 +402,12 @@ pub fn install_dependencies(
 
 #[plugin_fn]
 pub fn parse_lock(Json(input): Json<ParseLockInput>) -> FnResult<Json<ParseLockOutput>> {
+    Ok(Json(skip_unparsable_file(&input.path, load_lock(&input))?))
+}
+
+fn load_lock(input: &ParseLockInput) -> AnyResult<ParseLockOutput> {
     let mut output = ParseLockOutput::default();
-    // ADR-0008.8
-    let lock = cargo_lock::Lockfile::load(&input.path)
-        .map_err(|error| anyhow!("Failed to parse <file>{}</file>: {error}", input.path))?;
+    let lock = cargo_lock::Lockfile::load(&input.path)?;
 
     for package in lock.packages {
         let mut dep = LockDependency {
@@ -429,13 +431,19 @@ pub fn parse_lock(Json(input): Json<ParseLockInput>) -> FnResult<Json<ParseLockO
             .push(dep);
     }
 
-    Ok(Json(output))
+    Ok(output)
 }
 
 #[plugin_fn]
 pub fn parse_manifest(
     Json(input): Json<ParseManifestInput>,
 ) -> FnResult<Json<ParseManifestOutput>> {
+    let path = input.path.clone();
+
+    Ok(Json(skip_unparsable_file(&path, load_manifest(input))?))
+}
+
+fn load_manifest(input: ParseManifestInput) -> AnyResult<ParseManifestOutput> {
     let mut output = ParseManifestOutput::default();
     let manifest = CargoToml::load(input.path)?;
 
@@ -527,7 +535,7 @@ pub fn parse_manifest(
     extract_deps(&manifest.dev_dependencies, &mut output.dev_dependencies)?;
     extract_deps(&manifest.build_dependencies, &mut output.build_dependencies)?;
 
-    Ok(Json(output))
+    Ok(output)
 }
 
 // Cargo treats bare requirements (`1.2.3`) as caret, so they can match the

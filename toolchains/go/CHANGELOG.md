@@ -34,6 +34,9 @@
 
 #### 🚀 Updates
 
+- A `go.sum` that can't be parsed, or a `go.mod` that can't be read, is now skipped with a warning,
+  instead of failing every task that hashes it. An invalid `go.mod`, like one in `testdata`, is
+  still only logged at the debug level.
 - `GOPATH` is now used as-is for the globals directory when it already is a `bin` directory,
   instead of appending another `bin`.
 - Projects below a `go.mod` without their own, as in single-module monorepos, now get the module's

@@ -19,7 +19,7 @@ use rustc_hash::FxHashMap;
 use starbase_utils::yaml;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
-use toolchain_common::{DirCache, RootLocator};
+use toolchain_common::{DirCache, RootLocator, skip_unparsable_file};
 
 struct GraphPackage {
     id: Id,
@@ -974,17 +974,10 @@ pub fn parse_lock(Json(input): Json<ParseLockInput>) -> FnResult<Json<ParseLockO
         _ => Ok(()),
     };
 
-    // ADR-0008.8
-    if let Err(error) = result {
-        let path = match input.path.to_real_path() {
-            Ok(Some(path)) => path.to_path_buf().display().to_string(),
-            _ => input.path.to_string(),
-        };
-
-        return Err(anyhow!("Failed to parse <file>{path}</file>: {error}").into());
-    }
-
-    Ok(Json(output))
+    Ok(Json(skip_unparsable_file(
+        &input.path,
+        result.map(|_| output),
+    )?))
 }
 
 // ADR-0008.5: Skip a dependency whose version can't be parsed
@@ -1095,7 +1088,14 @@ fn create_manifest_dependency(
 pub fn parse_manifest(
     Json(input): Json<ParseManifestInput>,
 ) -> FnResult<Json<ParseManifestOutput>> {
-    let manifest = PackageJson::load(input.path)?;
+    Ok(Json(skip_unparsable_file(
+        &input.path,
+        load_manifest(&input),
+    )?))
+}
+
+fn load_manifest(input: &ParseManifestInput) -> AnyResult<ParseManifestOutput> {
+    let manifest = PackageJson::load(input.path.clone())?;
     let catalogs = load_catalogs(&input.root)?;
     let mut output = ParseManifestOutput::default();
 
@@ -1139,7 +1139,7 @@ pub fn parse_manifest(
 
     output.name = manifest.name.clone();
 
-    Ok(Json(output))
+    Ok(output)
 }
 
 #[plugin_fn]

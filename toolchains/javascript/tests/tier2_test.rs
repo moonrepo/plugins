@@ -3194,6 +3194,23 @@ mod javascript_toolchain_tier2 {
         use super::*;
 
         #[tokio::test(flavor = "multi_thread")]
+        async fn skips_a_manifest_that_cant_be_parsed() {
+            let sandbox = create_empty_moon_sandbox();
+            sandbox.create_file("package.json", r#"{"#);
+
+            let plugin = sandbox.create_toolchain("javascript").await;
+
+            let output = plugin
+                .parse_manifest(ParseManifestInput {
+                    path: VirtualPath::new(sandbox.path().join("package.json")),
+                    ..Default::default()
+                })
+                .await;
+
+            assert_eq!(output, ParseManifestOutput::default());
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
         async fn parses_workspace() {
             let sandbox = create_moon_sandbox("files");
             let plugin = sandbox.create_toolchain("javascript").await;
@@ -3604,6 +3621,26 @@ mod javascript_toolchain_tier2 {
 
     mod parse_lock {
         use super::*;
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn skips_a_lockfile_that_cant_be_parsed() {
+            let sandbox = create_empty_moon_sandbox();
+            sandbox.create_file(
+                "package-lock.json",
+                r#"{"lockfileVersion": 4, "packages": {"node_modules/ms": {"version": "2.1.3"}}}"#,
+            );
+
+            let plugin = sandbox.create_toolchain("javascript").await;
+
+            let output = plugin
+                .parse_lock(ParseLockInput {
+                    path: VirtualPath::new(sandbox.path().join("package-lock.json")),
+                    ..Default::default()
+                })
+                .await;
+
+            assert!(output.dependencies.is_empty());
+        }
 
         fn create_lockfile_sandbox(pm: &str) -> MoonWasmSandbox {
             let sandbox = create_moon_sandbox("deps");
