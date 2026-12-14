@@ -3837,7 +3837,7 @@ dependencies = [
 
 [[package]]
 name = "node_toolchain"
-version = "1.0.5"
+version = "2.0.0"
 dependencies = [
  "extism-pdk",
  "moon_common",
