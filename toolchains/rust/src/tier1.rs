@@ -79,6 +79,7 @@ pub fn define_docker_metadata(
 // The official image has no channel tags, and a synced
 // `rust-toolchain.toml` selects the exact toolchain anyways
 fn get_docker_image(version: Option<&UnresolvedVersionSpec>) -> String {
+    // ADR-0011.1 exception: nightlies use another image
     match version {
         Some(version)
             if version.is_canary()
@@ -279,7 +280,7 @@ pub fn prune_docker(Json(input): Json<PruneDockerInput>) -> FnResult<Json<PruneD
 }
 
 // Paths from the host aren't split into components in WASM on Windows,
-// so compare them as strings instead
+// so compare them as strings instead (ADR-0010.2)
 fn get_relative_path(path: &Path, base: &Path) -> Option<String> {
     let rel = path.to_str()?.strip_prefix(base.to_str()?)?;
     let child = rel.trim_start_matches(['/', '\\']);

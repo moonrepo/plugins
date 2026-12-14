@@ -47,6 +47,7 @@ pub fn define_docker_metadata(
 ) -> FnResult<Json<DefineDockerMetadataOutput>> {
     let config = parse_toolchain_config::<BunToolchainConfig>(input.toolchain_config)?;
 
+    // ADR-0011.3: `oven/bun` publishes `canary`
     let tag = get_docker_image_tag(config.version.as_ref(), |alias| {
         (alias == "canary").then(|| alias.into())
     });

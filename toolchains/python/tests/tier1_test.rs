@@ -64,6 +64,7 @@ mod python_toolchain_tier1 {
                         working_dir: plugin.plugin.to_virtual_path(sandbox.path()),
                         ..Default::default()
                     },
+                    ..Default::default()
                 })
                 .await
         }
@@ -124,6 +125,7 @@ mod python_toolchain_tier1 {
                         working_dir: plugin.plugin.to_virtual_path(sandbox.path()),
                         ..Default::default()
                     },
+                    ..Default::default()
                 })
                 .await;
 
@@ -153,6 +155,7 @@ mod python_toolchain_tier1 {
                         working_dir: plugin.plugin.to_virtual_path(sandbox.path()),
                         ..Default::default()
                     },
+                    ..Default::default()
                 })
                 .await;
 
@@ -442,6 +445,26 @@ build-backend = "poetry.core.masonry.api"
                     "sub/.venv/lib/x/__init__.py"
                 ])
             );
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn doesnt_stub_for_uv_or_poetry() {
+            for package_manager in ["poetry", "uv"] {
+                let sandbox = create_empty_moon_sandbox();
+                sandbox.create_file("in/pyproject.toml", "[project]\nname = \"a\"\n");
+                sandbox.create_file("in/a/__init__.py", "");
+
+                assert!(
+                    scaffold(
+                        &sandbox,
+                        ScaffoldDockerPhase::Configs,
+                        Some(ProjectFragment::default()),
+                        json!({ "packageManager": package_manager }),
+                    )
+                    .await
+                    .is_empty()
+                );
+            }
         }
 
         #[tokio::test(flavor = "multi_thread")]

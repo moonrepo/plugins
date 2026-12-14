@@ -33,6 +33,7 @@ pub fn register_toolchain(
             // Read by proto
             ".python-versions".into(),
             ".venv".into(),
+            "uv.toml".into(),
         ],
         manifest_file_names: vec![
             "pyproject.toml".into(),
@@ -41,8 +42,6 @@ pub fn register_toolchain(
             "Pipfile".into(),
             // poetry
             "poetry.toml".into(),
-            // uv
-            "uv.toml".into(),
         ],
         lock_file_names: vec![
             // uv
@@ -71,6 +70,7 @@ pub fn register_toolchain(
             "uv".into(),
             "uvx".into(),
         ],
+        inject_task_inputs: false,
         ..Default::default()
     }))
 }
@@ -147,7 +147,7 @@ pub fn define_docker_metadata(
     let config = parse_toolchain_config_schema::<PythonToolchainConfig>(input.toolchain_config)?;
 
     let tag = match &config.version {
-        // Docker Hub uses CPython's form for pre-releases, like `3.15.0rc2`
+        // ADR-0011.1 exception: Docker Hub uses CPython's form for pre-releases, like `3.15.0rc2`
         Some(UnresolvedVersionSpec::Version(version)) => to_python_version(version),
         // Aliases like `stable` aren't tags
         version => get_docker_image_tag(version.as_ref(), |_| None),
@@ -173,15 +173,23 @@ pub fn scaffold_docker(
 ) -> FnResult<Json<ScaffoldDockerOutput>> {
     let mut output = ScaffoldDockerOutput::default();
 
-    // `docker setup` installs local packages from the configs skeleton, which only
-    // has manifests and lockfiles, and build backends fail without the package's
-    // modules, or the files that its manifest points to. So stub them, and the
-    // sources phase lays the real files over the stubs (D5).
     if input.phase != ScaffoldDockerPhase::Configs || input.project.is_none() {
         return Ok(Json(output));
     }
 
     let config = parse_toolchain_config_schema::<PythonToolchainConfig>(input.toolchain_config)?;
+
+    // pip installs local packages in `docker setup` from the configs skeleton,
+    // which only has manifests and lockfiles, and build backends fail without the
+    // package's modules, or the files that its manifest points to. So stub them,
+    // and the sources phase lays the real files over the stubs (D5). uv and
+    // Poetry skip local packages there instead, see `install_dependencies`
+    if matches!(
+        config.package_manager,
+        Some(PythonPackageManager::Poetry | PythonPackageManager::Uv)
+    ) {
+        return Ok(Json(output));
+    }
 
     for path in get_stub_paths(&input.input_dir, &config.venv_name)? {
         let file = input.output_dir.join(path);

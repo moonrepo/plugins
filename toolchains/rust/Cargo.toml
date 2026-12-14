@@ -21,7 +21,7 @@ crate-type = ["cdylib", "lib"]
 toolchain_common = { path = "../../crates/toolchain-common" }
 rust_tool = { path = "../../tools/rust", default-features = false }
 cargo-lock = "11.0.1"
-cargo_toml = "0.22.3"
+cargo_toml = "1.0.1"
 extism-pdk = { workspace = true, optional = true }
 moon_config = { workspace = true }
 moon_pdk = { workspace = true, features = ["schematic"], optional = true }

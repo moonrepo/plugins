@@ -4,6 +4,7 @@
 
 #### 💥 Breaking
 
+- Updated to support moon v3 release.
 - Removed the `vendor` vendor directory. moon treated a missing `vendor` as a first install, so in
   repos that don't commit `go mod vendor` output, dependencies were installed on every run, the
   `tidyOnChange` step never ran, and `moon docker scaffold` dropped a committed `vendor`. As a
@@ -33,6 +34,9 @@
 
 #### 🚀 Updates
 
+- A `go.sum` that can't be parsed, or a `go.mod` that can't be read, is now skipped with a warning,
+  instead of failing every task that hashes it. An invalid `go.mod`, like one in `testdata`, is
+  still only logged at the debug level.
 - `GOPATH` is now used as-is for the globals directory when it already is a `bin` directory,
   instead of appending another `bin`.
 - Projects below a `go.mod` without their own, as in single-module monorepos, now get the module's
@@ -53,6 +57,8 @@
   grammars. A line that can't be parsed is skipped instead of failing the file.
 - Panics now report their message, instead of an `unreachable` WASM trap error.
 - A `go.mod` that can't be parsed is now logged at the debug level, instead of with a warning.
+- Tasks that run `golangci-lint`, `gotestsum`, `govulncheck` or `staticcheck` are now detected as
+  Go tasks.
 
 #### 🐞 Fixes
 
@@ -66,8 +72,14 @@
   until another input changes.
 - Fixed the default Docker image for partial versions and requirements, like `1.24` or `^1.22.0`,
   which became invalid tags like `golang:~1.24`.
+- Fixed the default Docker image for pre-releases, like `1.26.0-rc1`, which became tags that don't
+  exist, like `golang:1.26.0-rc1`. It now uses Go's form, like `golang:1.26rc1`.
 - Fixed the globals directory not being on `PATH` for tasks when no `version` is configured, so
   binaries from `bins` weren't found.
+- Fixed task hashes ignoring Go's target variables set on the host, like `GOOS=linux` for a cross
+  build, so a build for another platform could be restored from the cache. `GOOS`, `GOARCH`,
+  `CGO_ENABLED`, `GOFLAGS`, `GOEXPERIMENT` and the per-architecture variables, like `GOAMD64`, are
+  now hashed when set. moon already hashed them when set on the task.
 - Fixed a nested module without a `go.sum` resolving to its parent module's dependency root.
 - Fixed `go.work` parsing for quoted paths, `use(`, and indentation other than tabs or 4 spaces.
 - Fixed `go.sum` parsing keeping only the last version of a module.

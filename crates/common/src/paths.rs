@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 fn is_bin_dir(path: &Path) -> bool {
-    // Host paths may be Windows paths, which WASM doesn't split on `\`
+    // ADR-0010.2: Host paths may be Windows paths, which WASM doesn't split on `\`
     path.to_string_lossy()
         .trim_end_matches(['/', '\\'])
         .rsplit(['/', '\\'])

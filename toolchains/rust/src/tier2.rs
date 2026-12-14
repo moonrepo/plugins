@@ -5,14 +5,14 @@ use cargo_toml::{Dependency, DepsSet, Publish};
 use extism_pdk::*;
 use moon_config::DependencyScope;
 use moon_pdk::{
-    VirtualPathExt, command_exists, get_host_env_var, get_host_environment, locate_root,
-    locate_root_with_check, parse_toolchain_config,
+    VirtualPathExt, command_exists, get_host_env_var, get_host_environment, locate_root_with_check,
+    parse_toolchain_config,
 };
 use moon_pdk_api::*;
 use rustc_hash::FxHashMap;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
-use toolchain_common::append_bin_dir;
+use toolchain_common::{DirCache, RootLocator, append_bin_dir, skip_unparsable_file};
 
 #[plugin_fn]
 pub fn extend_project_graph(
@@ -311,46 +311,68 @@ pub fn extend_task_script(
 pub fn locate_dependencies_root(
     Json(input): Json<LocateDependenciesRootInput>,
 ) -> FnResult<Json<LocateDependenciesRootOutput>> {
-    let mut output = LocateDependenciesRootOutput::default();
+    let mut roots = locate_roots(&[input.starting_dir])?;
 
-    // Attempt to find `Cargo.lock` first
-    if let Some(root) = locate_root(&input.starting_dir, "Cargo.lock") {
-        output.members = CargoToml::load(root.join("Cargo.toml"))?.extract_members();
-        output.root = Some(root);
+    Ok(Json(roots.pop().unwrap_or_default()))
+}
+
+#[plugin_fn]
+pub fn locate_dependencies_roots(
+    Json(input): Json<LocateDependenciesRootsInput>,
+) -> FnResult<Json<LocateDependenciesRootsOutput>> {
+    Ok(Json(LocateDependenciesRootsOutput {
+        roots: locate_roots(&input.starting_dirs)?,
+    }))
+}
+
+fn locate_roots(starting_dirs: &[VirtualPath]) -> AnyResult<Vec<LocateDependenciesRootOutput>> {
+    let mut locator = RootLocator::default();
+    let mut manifests = DirCache::default();
+    let mut roots = vec![];
+
+    let load_manifest = |dir: &VirtualPath| CargoToml::load(dir.join("Cargo.toml"));
+
+    for starting_dir in starting_dirs {
+        let mut output = LocateDependenciesRootOutput::default();
+
+        // Attempt to find `Cargo.lock` first
+        if let Some(root) = locator.locate(starting_dir, &["Cargo.lock"]) {
+            output.members = manifests
+                .get_or_load(&root, load_manifest)?
+                .extract_members();
+            output.root = Some(root);
+        }
+        // Otherwise find a `Cargo.toml` workspace
+        else if let Some((root, members)) =
+            locator.locate_with_check(starting_dir, &["Cargo.toml"], |dir| {
+                let manifest = manifests.get_or_load(dir, load_manifest)?;
+
+                Ok(manifest
+                    .workspace
+                    .is_some()
+                    .then(|| manifest.extract_members()))
+            })?
+        {
+            output.members = members;
+            output.root = Some(root);
+        }
+        // Else may be a stand-alone project
+        else if let Some((root, _)) =
+            locator.locate_with_check(starting_dir, &["Cargo.toml"], |dir| {
+                Ok(manifests
+                    .get_or_load(dir, load_manifest)?
+                    .package
+                    .is_some()
+                    .then_some(()))
+            })?
+        {
+            output.root = Some(root);
+        }
+
+        roots.push(output);
     }
 
-    // Otherwise find a `Cargo.toml` workspace
-    if output.root.is_none() {
-        locate_root_with_check(&input.starting_dir, "Cargo.toml", |root| {
-            let manifest = CargoToml::load(root.join("Cargo.toml"))?;
-            let mut found = false;
-
-            if manifest.workspace.is_some() {
-                output.root = Some(root.to_owned());
-                output.members = manifest.extract_members();
-                found = true;
-            }
-
-            Ok(found)
-        })?;
-    }
-
-    // Else may be a stand-alone project
-    if output.root.is_none() {
-        locate_root_with_check(&input.starting_dir, "Cargo.toml", |root| {
-            let manifest = CargoToml::load(root.join("Cargo.toml"))?;
-            let mut found = false;
-
-            if manifest.package.is_some() {
-                output.root = Some(root.to_owned());
-                found = true;
-            }
-
-            Ok(found)
-        })?;
-    }
-
-    Ok(Json(output))
+    Ok(roots)
 }
 
 #[plugin_fn]
@@ -358,12 +380,16 @@ pub fn install_dependencies(
     Json(input): Json<InstallDependenciesInput>,
 ) -> FnResult<Json<InstallDependenciesOutput>> {
     let mut output = InstallDependenciesOutput::default();
+    let has_lockfile = input.root.join("Cargo.lock").exists();
 
     // Cargo does not support an "install dependencies" command
     // as it automatically happens when running any Cargo commands.
     // However, if we don't detect a lockfile, we can attempt
-    // to generate one!
-    if !input.root.join("Cargo.lock").exists() {
+    // to generate one! So the lockfile is what's installed, not
+    // `target`, which `CARGO_TARGET_DIR` can move elsewhere.
+    output.installed = Some(has_lockfile);
+
+    if !has_lockfile {
         output.install_command = Some(
             ExecCommandInput::new("cargo", ["generate-lockfile"])
                 .cwd(input.root)
@@ -376,10 +402,12 @@ pub fn install_dependencies(
 
 #[plugin_fn]
 pub fn parse_lock(Json(input): Json<ParseLockInput>) -> FnResult<Json<ParseLockOutput>> {
+    Ok(Json(skip_unparsable_file(&input.path, load_lock(&input))?))
+}
+
+fn load_lock(input: &ParseLockInput) -> AnyResult<ParseLockOutput> {
     let mut output = ParseLockOutput::default();
-    // ADR-0008.8
-    let lock = cargo_lock::Lockfile::load(&input.path)
-        .map_err(|error| anyhow!("Failed to parse <file>{}</file>: {error}", input.path))?;
+    let lock = cargo_lock::Lockfile::load(&input.path)?;
 
     for package in lock.packages {
         let mut dep = LockDependency {
@@ -403,13 +431,19 @@ pub fn parse_lock(Json(input): Json<ParseLockInput>) -> FnResult<Json<ParseLockO
             .push(dep);
     }
 
-    Ok(Json(output))
+    Ok(output)
 }
 
 #[plugin_fn]
 pub fn parse_manifest(
     Json(input): Json<ParseManifestInput>,
 ) -> FnResult<Json<ParseManifestOutput>> {
+    let path = input.path.clone();
+
+    Ok(Json(skip_unparsable_file(&path, load_manifest(input))?))
+}
+
+fn load_manifest(input: ParseManifestInput) -> AnyResult<ParseManifestOutput> {
     let mut output = ParseManifestOutput::default();
     let manifest = CargoToml::load(input.path)?;
 
@@ -420,7 +454,7 @@ pub fn parse_manifest(
             out_deps.insert(
                 name.to_owned(),
                 match in_dep {
-                    Dependency::Simple(req) => match parse_requirement(req) {
+                    Dependency::Simple(req) => match parse_requirement(req.to_string()) {
                         Some(version) => ManifestDependency::Version(version),
                         None => continue,
                     },
@@ -448,7 +482,10 @@ pub fn parse_manifest(
                                 features: cfg.features.clone(),
                                 path: cfg.path.as_ref().map(PathBuf::from),
                                 url: cfg.git.clone(),
-                                version: cfg.version.as_deref().and_then(parse_requirement),
+                                version: cfg
+                                    .version
+                                    .as_ref()
+                                    .and_then(|req| parse_requirement(req.to_string())),
                                 ..Default::default()
                             })
                         }
@@ -463,7 +500,7 @@ pub fn parse_manifest(
     if let Some(package) = &manifest.package {
         // ADR-0008.5
         if let Ok(version) = package.version.get() {
-            output.version = Version::parse(version)
+            output.version = Version::parse(version.to_string())
                 .inspect_err(|error| debug!("Skipping the version in Cargo.toml: {error}"))
                 .ok();
         }
@@ -474,10 +511,17 @@ pub fn parse_manifest(
                 Publish::Registry(list) => !list.is_empty(),
             };
         }
+
+        output.name = Some(package.name.clone());
     }
 
+    // Dependencies that members inherit with `workspace = true`, which aren't
+    // dependencies of a root package, so are kept apart from its own
     if let Some(workspace) = &manifest.workspace {
-        extract_deps(&workspace.dependencies, &mut output.dependencies)?;
+        extract_deps(
+            &workspace.dependencies,
+            &mut output.inheritable_dependencies,
+        )?;
     }
 
     // Extracted before the main tables, so those take precedence
@@ -491,12 +535,12 @@ pub fn parse_manifest(
     extract_deps(&manifest.dev_dependencies, &mut output.dev_dependencies)?;
     extract_deps(&manifest.build_dependencies, &mut output.build_dependencies)?;
 
-    Ok(Json(output))
+    Ok(output)
 }
 
 // Cargo treats bare requirements (`1.2.3`) as caret, so they can match the
 // resolved version in the lockfile. Unsupported syntax is skipped (ADR-0008.5).
-fn parse_requirement(req: &str) -> Option<UnresolvedVersionSpec> {
+fn parse_requirement(req: String) -> Option<UnresolvedVersionSpec> {
     let req = req.trim();
 
     if req.starts_with(|ch: char| ch.is_ascii_digit()) {

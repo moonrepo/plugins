@@ -991,6 +991,67 @@ mod go_toolchain_tier2 {
         }
     }
 
+    mod locate_dependencies_roots {
+        use super::*;
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn locates_each_dir_in_order() {
+            let sandbox = create_moon_sandbox("locate");
+            let plugin = sandbox.create_toolchain("go").await;
+
+            let output = plugin
+                .locate_dependencies_roots(LocateDependenciesRootsInput {
+                    starting_dirs: vec![
+                        VirtualPath::new(sandbox.path().join("workspace/modules/a/nested")),
+                        VirtualPath::new(sandbox.path()),
+                        VirtualPath::new(sandbox.path().join("package-with-sum/nested")),
+                    ],
+                    ..Default::default()
+                })
+                .await;
+
+            assert_eq!(
+                output.roots,
+                vec![
+                    LocateDependenciesRootOutput {
+                        members: Some(vec!["modules/a".into()]),
+                        root: Some(VirtualPath::new("/workspace/workspace")),
+                    },
+                    LocateDependenciesRootOutput::default(),
+                    LocateDependenciesRootOutput {
+                        members: Some(vec!["**/*".into()]),
+                        root: Some(VirtualPath::new("/workspace/package-with-sum")),
+                    },
+                ]
+            );
+        }
+
+        // Directories that share a root reuse its cached manifest
+        #[tokio::test(flavor = "multi_thread")]
+        async fn shares_roots_between_dirs() {
+            let sandbox = create_moon_sandbox("locate");
+            let plugin = sandbox.create_toolchain("go").await;
+
+            let output = plugin
+                .locate_dependencies_roots(LocateDependenciesRootsInput {
+                    starting_dirs: vec![
+                        VirtualPath::new(sandbox.path().join("workspace/modules/a/nested")),
+                        VirtualPath::new(sandbox.path().join("workspace")),
+                        VirtualPath::new(sandbox.path().join("workspace/other")),
+                    ],
+                    ..Default::default()
+                })
+                .await;
+
+            let workspace = LocateDependenciesRootOutput {
+                members: Some(vec!["modules/a".into()]),
+                root: Some(VirtualPath::new("/workspace/workspace")),
+            };
+
+            assert_eq!(output.roots, vec![workspace; 3]);
+        }
+    }
+
     mod install_dependencies {
         use super::*;
 
@@ -1806,6 +1867,37 @@ mod go_toolchain_tier2 {
                     "replace": ["example.com/x => example.com/z v1.1.0"]
                 })
             );
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn includes_target_env_vars() {
+            let sandbox = create_empty_moon_sandbox();
+            let plugin = sandbox.create_toolchain("go").await;
+
+            unsafe {
+                env::set_var("GOOS", "linux");
+                env::set_var("GOARCH", "amd64");
+                env::set_var("CGO_ENABLED", "");
+            }
+
+            let output = plugin
+                .hash_task_contents(HashTaskContentsInput {
+                    project: project("apps/a"),
+                    ..Default::default()
+                })
+                .await;
+
+            unsafe {
+                env::remove_var("GOOS");
+                env::remove_var("GOARCH");
+                env::remove_var("CGO_ENABLED");
+            }
+
+            let vars = &output.contents[0]["env"];
+
+            assert_eq!(vars["GOOS"], "linux");
+            assert_eq!(vars["GOARCH"], "amd64");
+            assert!(vars.get("CGO_ENABLED").is_none());
         }
 
         #[tokio::test(flavor = "multi_thread")]

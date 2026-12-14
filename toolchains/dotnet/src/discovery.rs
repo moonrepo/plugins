@@ -110,14 +110,39 @@ pub fn find_config_files(dir: &VirtualPath) -> Vec<VirtualPath> {
     })
 }
 
+/// Solution file extensions.
+const SOLUTION_EXTENSIONS: &[&str] = &["sln", "slnx"];
+
 /// List solution files (*.sln / *.slnx) directly inside a directory, sorted.
 pub fn find_solution_files(dir: &VirtualPath) -> Vec<VirtualPath> {
-    list_files(dir, |name| has_extension(name, &["sln", "slnx"]))
+    list_files(dir, |name| has_extension(name, SOLUTION_EXTENSIONS))
 }
 
-/// Does a directory directly contain a solution file (*.sln / *.slnx)?
-pub fn has_solution_file(dir: &VirtualPath) -> bool {
-    !find_solution_files(dir).is_empty()
+/// The files directly inside a directory that make it a dependencies root,
+/// from a single listing of it.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct RootMarkers {
+    pub solution_file: bool,
+    pub lock_file: bool,
+    pub project_file: bool,
+}
+
+impl RootMarkers {
+    pub fn load(dir: &VirtualPath) -> Self {
+        let mut markers = Self::default();
+
+        for file in list_files(dir, |_| true) {
+            let Some(name) = file.file_name().and_then(|name| name.to_str()) else {
+                continue;
+            };
+
+            markers.solution_file |= has_extension(name, SOLUTION_EXTENSIONS);
+            markers.lock_file |= is_lock_file_name(name);
+            markers.project_file |= has_extension(name, PROJECT_EXTENSIONS);
+        }
+
+        markers
+    }
 }
 
 /// How far below a dependencies root to look for a lock file. Lock files sit
@@ -162,6 +187,7 @@ pub fn installed_sdk_versions(root: &VirtualPath) -> Vec<String> {
 /// without this an SDK proto installed is invisible to dependency and task
 /// inference.
 pub fn proto_sdk_roots() -> Vec<VirtualPath> {
+    // ADR-0010.5: moon has no input for proto's store
     let inventory = VirtualPath::new("/proto/tools/dotnet");
     let mut versions = list_dirs(&inventory);
 

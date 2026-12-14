@@ -4,6 +4,7 @@ pub mod docker;
 pub mod eval_cache;
 pub mod global_json;
 pub mod infer_tasks;
+pub mod manifest;
 pub mod msbuild;
 pub mod nuget_lock;
 

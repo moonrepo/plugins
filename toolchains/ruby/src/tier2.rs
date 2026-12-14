@@ -11,6 +11,7 @@ use rubund::parser::{SourceType, parse_lockfile};
 use starbase_utils::fs;
 use std::collections::HashMap;
 use std::path::{Component, Path, PathBuf};
+use toolchain_common::{DirCache, RootLocator, skip_unparsable_file};
 
 #[host_fn]
 extern "ExtismHost" {
@@ -37,27 +38,54 @@ fn find_manifest(dir: &VirtualPath) -> Option<VirtualPath> {
 pub fn locate_dependencies_root(
     Json(input): Json<LocateDependenciesRootInput>,
 ) -> FnResult<Json<LocateDependenciesRootOutput>> {
-    let mut output = LocateDependenciesRootOutput::default();
+    let mut roots = locate_roots(&[input.starting_dir])?;
 
-    // Walk upward for the nearest Gemfile/Gemfile.lock. If none is found, `root`
-    // stays `None` and moon skips install steps for this project.
-    if let Some(root) = locate_root_many(&input.starting_dir, &ROOT_FILES) {
-        // Bundler has no workspaces, but local gems in subdirectories, like
-        // `libs/billing` in a shared Gemfile, use the root's bundle. Report them
-        // as members, otherwise moon never installs it for their projects.
-        let members = match find_manifest(&root) {
-            Some(manifest) => gemfile::parse_gems(&fs::read_file(manifest)?)
-                .into_iter()
-                .filter_map(|gem| get_member_dir(gem.path.as_deref()?))
-                .collect::<Vec<_>>(),
-            None => vec![],
-        };
+    Ok(Json(roots.pop().unwrap_or_default()))
+}
 
-        output.members = (!members.is_empty()).then_some(members);
-        output.root = Some(root);
+#[plugin_fn]
+pub fn locate_dependencies_roots(
+    Json(input): Json<LocateDependenciesRootsInput>,
+) -> FnResult<Json<LocateDependenciesRootsOutput>> {
+    Ok(Json(LocateDependenciesRootsOutput {
+        roots: locate_roots(&input.starting_dirs)?,
+    }))
+}
+
+fn locate_roots(starting_dirs: &[VirtualPath]) -> AnyResult<Vec<LocateDependenciesRootOutput>> {
+    let mut locator = RootLocator::default();
+    let mut root_members = DirCache::default();
+    let mut roots = vec![];
+
+    for starting_dir in starting_dirs {
+        let mut output = LocateDependenciesRootOutput::default();
+
+        // Walk upward for the nearest Gemfile/Gemfile.lock. If none is found, `root`
+        // stays `None` and moon skips install steps for this project.
+        if let Some(root) = locator.locate(starting_dir, &ROOT_FILES) {
+            // Bundler has no workspaces, but local gems in subdirectories, like
+            // `libs/billing` in a shared Gemfile, use the root's bundle. Report them
+            // as members, otherwise moon never installs it for their projects.
+            output.members = root_members
+                .get_or_load(&root, |root| {
+                    let members = match find_manifest(root) {
+                        Some(manifest) => gemfile::parse_gems(&fs::read_file(manifest)?)
+                            .into_iter()
+                            .filter_map(|gem| get_member_dir(gem.path.as_deref()?))
+                            .collect::<Vec<_>>(),
+                        None => vec![],
+                    };
+
+                    Ok((!members.is_empty()).then_some(members))
+                })?
+                .clone();
+            output.root = Some(root);
+        }
+
+        roots.push(output);
     }
 
-    Ok(Json(output))
+    Ok(roots)
 }
 
 /// A local gem's directory, when it's within the dependency root.
@@ -248,16 +276,21 @@ pub fn extend_task_script(
 
 #[plugin_fn]
 pub fn parse_lock(Json(input): Json<ParseLockInput>) -> FnResult<Json<ParseLockOutput>> {
+    Ok(Json(skip_unparsable_file(&input.path, load_lock(&input))?))
+}
+
+fn load_lock(input: &ParseLockInput) -> AnyResult<ParseLockOutput> {
     let mut output = ParseLockOutput::default();
     let content = fs::read_file(&input.path)?;
     let lock = parse_lockfile(&content);
 
+    // The parser skips what it doesn't recognize instead of failing
     if !content.trim().is_empty()
         && lock.sources.is_empty()
         && lock.specs.is_empty()
         && lock.dependencies.is_empty()
     {
-        return Ok(Json(output));
+        return Err(anyhow!("No gems or sources were found"));
     }
 
     for spec in lock.specs {
@@ -307,7 +340,7 @@ pub fn parse_lock(Json(input): Json<ParseLockInput>) -> FnResult<Json<ParseLockO
             .push(dep);
     }
 
-    Ok(Json(output))
+    Ok(output)
 }
 
 /// Split a lockfile version token into (version, platform). Gem versions never
@@ -354,6 +387,13 @@ fn normalize_gem_version(version: &str) -> String {
 pub fn parse_manifest(
     Json(input): Json<ParseManifestInput>,
 ) -> FnResult<Json<ParseManifestOutput>> {
+    Ok(Json(skip_unparsable_file(
+        &input.path,
+        load_manifest(&input),
+    )?))
+}
+
+fn load_manifest(input: &ParseManifestInput) -> AnyResult<ParseManifestOutput> {
     let mut output = ParseManifestOutput::default();
 
     if matches!(
@@ -367,7 +407,7 @@ pub fn parse_manifest(
         }
     }
 
-    Ok(Json(output))
+    Ok(output)
 }
 
 fn insert_manifest_dep(output: &mut ParseManifestOutput, gem: gemfile::Gem) -> AnyResult<()> {

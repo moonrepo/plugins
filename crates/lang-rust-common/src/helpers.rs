@@ -13,7 +13,7 @@ fn get_home_env(key: &str) -> Result<Option<VirtualPath>, Error> {
                 Ok(None)
             } else {
                 // This may point to a path outside of our virtual paths,
-                // which is okay, but we shouldn't fail the entire plugin
+                // which is okay, but we shouldn't fail the entire plugin (ADR-0010.1)
                 Ok(VirtualPath::create(value).ok())
             }
         }

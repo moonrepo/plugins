@@ -4,12 +4,14 @@
 
 #### 🚀 Updates
 
+- Updated to support moon v3 release.
+- Brought back the `syncVersionManagerConfig` setting, which writes `version` to `.nvmrc` or
+  `.node-version` in the JavaScript toolchain's dependencies root, only when it changes.
 - Panics now report their message, instead of an `unreachable` WASM trap error.
 - The default Docker image when `version` isn't set is now `node:lts` instead of `node:latest`,
   which follows Node.js's Current release.
 - `.nvmrc` and `.node-version` are now config files, so `docker scaffold` copies them into the
   configs skeleton.
-- `moon toolchain add node` no longer prompts for `syncVersionManagerConfig`, which does nothing.
 
 #### 🐞 Fixes
 

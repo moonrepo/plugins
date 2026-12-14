@@ -4,6 +4,7 @@
 
 #### 💥 Breaking
 
+- Stabilized the plugin and no longer requires the `unstable_` prefix.
 - Commands now run `bundle` instead of `bundler`. proto only shims `bundle`, so `bundler` could
   resolve to the system Ruby's Bundler, like `/usr/bin/bundler` on macOS.
 - `frozen` is now applied with `BUNDLE_FROZEN` on the install command, instead of being persisted
@@ -25,6 +26,9 @@
 
 #### 🚀 Updates
 
+- A `Gemfile.lock` that can't be parsed is now skipped with a warning, instead of silently, and a
+  `Gemfile` or `Gemfile.lock` that can't be read no longer fails every task that hashes it.
+- Updated to support moon v3 release.
 - Local gems in subdirectories of a Gemfile, like `gem "billing", path: "libs/billing"`, are now
   reported as members of its dependency root, so their projects get the root's install. Commands
   also set `PROTO_RUBY_VERSION` when `version` is configured, as moon doesn't set it for a shared

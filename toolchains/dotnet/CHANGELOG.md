@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+#### 🚀 Updates
+
+- A `packages.lock.json` that can't be parsed is now skipped with a warning, instead of failing
+  every task that hashes it.
+- Updated to support moon v3 release.
+- `Directory.Packages.props` versions are now inheritable dependencies, which moon v3 resolves
+  versionless `PackageReference`s from, instead of dependencies of a project at its root.
+- Implemented `locate_dependencies_roots`, which locates the dependencies root of every project in
+  one call, and lists each directory only once.
+
+#### 🐞 Fixes
+
+- Fixed `msbuildProperties` and the configured `version`'s SDK not applying when evaluating
+  `Directory.Packages.props`.
+
 ## 0.1.0
 
 #### 🚀 Updates

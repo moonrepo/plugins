@@ -16,11 +16,11 @@ mod python_toolchain_tier2 {
             let plugin = sandbox.create_toolchain("python").await;
 
             for (package_manager, expected) in [
-                (json!("pip"), vec!["unstable_pip"]),
-                (json!("poetry"), vec!["unstable_poetry"]),
-                (json!("uv"), vec!["unstable_uv"]),
+                (json!("pip"), vec!["pip"]),
+                (json!("poetry"), vec!["poetry"]),
+                (json!("uv"), vec!["uv"]),
                 // Install args from pip, and the venv from uv (D1)
-                (json!("uv-pip"), vec!["unstable_uv", "unstable_pip"]),
+                (json!("uv-pip"), vec!["uv", "pip"]),
                 (json!(null), vec![]),
             ] {
                 let output: DefineRequirementsOutput = plugin
@@ -35,7 +35,18 @@ mod python_toolchain_tier2 {
                     .await
                     .unwrap();
 
-                assert_eq!(output.requires, expected);
+                assert_eq!(
+                    output.requires,
+                    expected
+                        .into_iter()
+                        .map(|id| ToolchainRequirement {
+                            id: Id::raw(id),
+                            install_dependencies: Some(RequirementPhase::Before),
+                            setup_toolchain: Some(RequirementPhase::After),
+                            setup_environment: Some(RequirementPhase::Before),
+                        })
+                        .collect::<Vec<_>>()
+                );
             }
         }
     }
@@ -772,6 +783,55 @@ b = { workspace = true }
         }
 
         #[tokio::test(flavor = "multi_thread")]
+        async fn uses_the_venv_of_the_dependencies_root() {
+            let sandbox = create_empty_moon_sandbox();
+            sandbox.create_file(".venv/file", "");
+            sandbox.create_file("packages/a/.venv/file", "");
+
+            let plugin = sandbox.create_toolchain("python").await;
+
+            let output = plugin
+                .extend_command(ExtendCommandInput {
+                    command: "python".into(),
+                    toolchain_config: json!({ "packageManager": "pip" }),
+                    current_dir: plugin
+                        .plugin
+                        .to_virtual_path(sandbox.path().join("packages/a")),
+                    dependencies_root: Some(plugin.plugin.to_virtual_path(sandbox.path())),
+                    ..Default::default()
+                })
+                .await;
+
+            assert_eq!(
+                env_path(&output, "VIRTUAL_ENV"),
+                real_path(sandbox.path().join(".venv"))
+            );
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn doesnt_locate_a_venv_when_the_dependencies_root_has_none() {
+            let sandbox = create_empty_moon_sandbox();
+            sandbox.create_file("packages/a/.venv/file", "");
+
+            let plugin = sandbox.create_toolchain("python").await;
+
+            let output = plugin
+                .extend_command(ExtendCommandInput {
+                    command: "python".into(),
+                    toolchain_config: json!({ "packageManager": "pip" }),
+                    current_dir: plugin
+                        .plugin
+                        .to_virtual_path(sandbox.path().join("packages/a")),
+                    dependencies_root: Some(plugin.plugin.to_virtual_path(sandbox.path())),
+                    ..Default::default()
+                })
+                .await;
+
+            assert!(output.env.is_empty());
+            assert!(output.paths.is_empty());
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
         async fn doesnt_set_env_without_a_venv() {
             let sandbox = create_empty_moon_sandbox();
             let plugin = sandbox.create_toolchain("python").await;
@@ -1170,6 +1230,134 @@ members = ["packages/*"]
         }
     }
 
+    mod locate_dependencies_roots {
+        use super::*;
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn locates_each_dir_in_order() {
+            let sandbox = create_moon_sandbox("locate");
+            let plugin = sandbox.create_toolchain("python").await;
+
+            let output = plugin
+                .locate_dependencies_roots(LocateDependenciesRootsInput {
+                    starting_dirs: vec![
+                        VirtualPath::new(sandbox.path().join("workspace/packages/a/nested")),
+                        VirtualPath::new(sandbox.path()),
+                        VirtualPath::new(sandbox.path().join("package/nested")),
+                    ],
+                    toolchain_config: json!({
+                        "packageManager": "uv"
+                    }),
+                    ..Default::default()
+                })
+                .await;
+
+            assert_eq!(
+                output.roots,
+                vec![
+                    LocateDependenciesRootOutput {
+                        members: Some(vec!["packages/*".into()]),
+                        root: Some(VirtualPath::new("/workspace/workspace")),
+                    },
+                    LocateDependenciesRootOutput::default(),
+                    LocateDependenciesRootOutput {
+                        members: None,
+                        root: Some(VirtualPath::new("/workspace/package")),
+                    },
+                ]
+            );
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn returns_nothing_for_each_dir_if_pm_not_configured() {
+            let sandbox = create_moon_sandbox("locate");
+            let plugin = sandbox.create_toolchain("python").await;
+
+            let output = plugin
+                .locate_dependencies_roots(LocateDependenciesRootsInput {
+                    starting_dirs: vec![
+                        VirtualPath::new(sandbox.path().join("package")),
+                        VirtualPath::new(sandbox.path().join("workspace")),
+                    ],
+                    toolchain_config: json!({
+                        "packageManager": null
+                    }),
+                    ..Default::default()
+                })
+                .await;
+
+            assert_eq!(
+                output.roots,
+                vec![LocateDependenciesRootOutput::default(); 2]
+            );
+        }
+
+        // Directories that share a root reuse its cached manifest
+        #[tokio::test(flavor = "multi_thread")]
+        async fn shares_roots_between_dirs() {
+            let sandbox = create_moon_sandbox("locate");
+            let plugin = sandbox.create_toolchain("python").await;
+
+            let output = plugin
+                .locate_dependencies_roots(LocateDependenciesRootsInput {
+                    starting_dirs: vec![
+                        VirtualPath::new(sandbox.path().join("workspace/packages/a/nested")),
+                        VirtualPath::new(sandbox.path().join("workspace")),
+                        VirtualPath::new(sandbox.path().join("package/nested")),
+                        VirtualPath::new(sandbox.path().join("package")),
+                    ],
+                    toolchain_config: json!({
+                        "packageManager": "uv"
+                    }),
+                    ..Default::default()
+                })
+                .await;
+
+            let workspace = LocateDependenciesRootOutput {
+                members: Some(vec!["packages/*".into()]),
+                root: Some(VirtualPath::new("/workspace/workspace")),
+            };
+            let package = LocateDependenciesRootOutput {
+                members: None,
+                root: Some(VirtualPath::new("/workspace/package")),
+            };
+
+            assert_eq!(
+                output.roots,
+                [vec![workspace; 2], vec![package; 2]].concat()
+            );
+        }
+
+        // Directories that share a root reuse its cached manifest
+        #[tokio::test(flavor = "multi_thread")]
+        async fn shares_lock_roots_between_dirs() {
+            let sandbox = create_moon_sandbox("locate");
+            sandbox.create_file("workspace/uv.lock", "");
+            let plugin = sandbox.create_toolchain("python").await;
+
+            let output = plugin
+                .locate_dependencies_roots(LocateDependenciesRootsInput {
+                    starting_dirs: vec![
+                        VirtualPath::new(sandbox.path().join("workspace/packages/a/nested")),
+                        VirtualPath::new(sandbox.path().join("workspace/packages/a")),
+                        VirtualPath::new(sandbox.path().join("workspace")),
+                    ],
+                    toolchain_config: json!({
+                        "packageManager": "uv"
+                    }),
+                    ..Default::default()
+                })
+                .await;
+
+            let workspace = LocateDependenciesRootOutput {
+                members: Some(vec!["packages/*".into()]),
+                root: Some(VirtualPath::new("/workspace/workspace")),
+            };
+
+            assert_eq!(output.roots, vec![workspace; 3]);
+        }
+    }
+
     mod install_dependencies {
         use super::*;
 
@@ -1185,7 +1373,7 @@ members = ["packages/*"]
                 .install_dependencies(InstallDependenciesInput {
                     context: MoonContext {
                         working_dir: plugin.plugin.to_virtual_path(sandbox.path()),
-                        ..Default::default()
+                        workspace_root: plugin.plugin.to_virtual_path(sandbox.path()),
                     },
                     root: VirtualPath::new(sandbox.path()),
                     toolchain_config,
@@ -1235,6 +1423,47 @@ members = ["packages/*"]
                 get_install_args(&sandbox, json!({ "packageManager": "uv" }), false, vec![]).await,
                 Some(strings(&["uv", "sync", "--no-progress"]))
             );
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn skips_local_packages_in_docker_setup() {
+            for (package_manager, configs, sources) in [
+                (
+                    "uv",
+                    vec!["uv", "sync", "--no-install-local", "--no-progress"],
+                    vec!["uv", "sync", "--no-progress"],
+                ),
+                (
+                    "poetry",
+                    vec!["poetry", "install", "--no-root", "--no-directory"],
+                    vec!["poetry", "install"],
+                ),
+                // pip can't skip them, so they're stubbed instead
+                (
+                    "pip",
+                    vec!["python", "-m", "pip", "install", "-r", "requirements.txt"],
+                    vec!["python", "-m", "pip", "install", "-r", "requirements.txt"],
+                ),
+            ] {
+                let sandbox = create_empty_moon_sandbox();
+                sandbox.create_file("pyproject.toml", "[project]\nname = \"a\"\n");
+                sandbox.create_file("requirements.txt", "requests\n");
+                let config = json!({ "packageManager": package_manager });
+
+                sandbox.create_file("dockerManifest.json", r#"{"phase": "configs"}"#);
+
+                assert_eq!(
+                    get_install_args(&sandbox, config.clone(), false, vec![]).await,
+                    Some(strings(&configs))
+                );
+
+                sandbox.create_file("dockerManifest.json", r#"{"phase": "sources"}"#);
+
+                assert_eq!(
+                    get_install_args(&sandbox, config, false, vec![]).await,
+                    Some(strings(&sources))
+                );
+            }
         }
 
         #[tokio::test(flavor = "multi_thread")]
@@ -2130,6 +2359,99 @@ members = ["packages/*"]
             assert_eq!(actual, expected);
         }
 
+        async fn is_installed_in_docker(sandbox: &MoonWasmSandbox) -> Option<bool> {
+            let plugin = sandbox.create_toolchain("python").await;
+
+            plugin
+                .install_dependencies(InstallDependenciesInput {
+                    context: MoonContext {
+                        workspace_root: plugin.plugin.to_virtual_path(sandbox.path()),
+                        ..Default::default()
+                    },
+                    root: VirtualPath::new(sandbox.path()),
+                    toolchain_config: json!({ "packageManager": "uv" }),
+                    ..Default::default()
+                })
+                .await
+                .installed
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn reports_local_packages_missing_after_docker_setup() {
+            let sandbox = create_empty_moon_sandbox();
+            sandbox.create_file(
+                "pyproject.toml",
+                "[project]\nname = \"a\"\n\n[build-system]\nbuild-backend = \"uv_build\"\n",
+            );
+            sandbox.create_file(
+                ".venv/lib/python3.14/site-packages/requests-2.32.3.dist-info/METADATA",
+                "",
+            );
+
+            assert_eq!(is_installed_in_docker(&sandbox).await, Some(true));
+
+            sandbox.create_file("dockerManifest.json", r#"{"phase": "configs"}"#);
+
+            assert_eq!(is_installed_in_docker(&sandbox).await, Some(true));
+
+            // Once the sources are copied, until the project is installed
+            sandbox.create_file("dockerManifest.json", r#"{"phase": "sources"}"#);
+
+            assert_eq!(is_installed_in_docker(&sandbox).await, Some(false));
+
+            sandbox.create_file(
+                ".venv/lib/python3.14/site-packages/a-0.1.0.dist-info/direct_url.json",
+                r#"{"url": "file:///app", "dir_info": {"editable": true}}"#,
+            );
+
+            assert_eq!(is_installed_in_docker(&sandbox).await, Some(true));
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn reports_installed_in_docker_without_local_packages() {
+            let sandbox = create_empty_moon_sandbox();
+            sandbox.create_file("pyproject.toml", "[project]\nname = \"a\"\n");
+            sandbox.create_file("dockerManifest.json", r#"{"phase": "sources"}"#);
+            sandbox.create_file(
+                ".venv/lib/python3.14/site-packages/requests-2.32.3.dist-info/METADATA",
+                "",
+            );
+
+            assert_eq!(is_installed_in_docker(&sandbox).await, Some(true));
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn reports_installed_once_the_venv_has_packages() {
+            let sandbox = create_empty_moon_sandbox();
+
+            let is_installed = async || {
+                sandbox
+                    .create_toolchain("python")
+                    .await
+                    .install_dependencies(InstallDependenciesInput {
+                        root: VirtualPath::new(sandbox.path()),
+                        toolchain_config: json!({ "packageManager": "poetry" }),
+                        ..Default::default()
+                    })
+                    .await
+                    .installed
+            };
+
+            assert_eq!(is_installed().await, Some(false));
+
+            // Only what `python -m venv` seeds it with
+            sandbox.create_file(".venv/Lib/site-packages/pip-25.1.dist-info/METADATA", "");
+
+            assert_eq!(is_installed().await, Some(false));
+
+            sandbox.create_file(
+                ".venv/lib/python3.14/site-packages/requests-2.32.3.dist-info/METADATA",
+                "",
+            );
+
+            assert_eq!(is_installed().await, Some(true));
+        }
+
         #[tokio::test(flavor = "multi_thread")]
         async fn supports_poetry_with_custom_args() {
             let mut sandbox = create_empty_moon_sandbox();
@@ -2516,6 +2838,23 @@ members = ["packages/*"]
         use super::*;
 
         #[tokio::test(flavor = "multi_thread")]
+        async fn skips_a_lockfile_that_cant_be_parsed() {
+            let sandbox = create_empty_moon_sandbox();
+            sandbox.create_file("uv.lock", r#"[[package"#);
+
+            let plugin = sandbox.create_toolchain("python").await;
+
+            let output = plugin
+                .parse_lock(ParseLockInput {
+                    path: VirtualPath::new(sandbox.path().join("uv.lock")),
+                    ..Default::default()
+                })
+                .await;
+
+            assert!(output.dependencies.is_empty());
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
         async fn parses_hashed_requirements_txt() {
             let sandbox = create_empty_moon_sandbox();
             sandbox.create_file(
@@ -2744,6 +3083,23 @@ files = []
 
     mod parse_manifest {
         use super::*;
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn skips_a_manifest_that_cant_be_parsed() {
+            let sandbox = create_empty_moon_sandbox();
+            sandbox.create_file("pyproject.toml", r#"[project"#);
+
+            let plugin = sandbox.create_toolchain("python").await;
+
+            let output = plugin
+                .parse_manifest(ParseManifestInput {
+                    path: VirtualPath::new(sandbox.path().join("pyproject.toml")),
+                    ..Default::default()
+                })
+                .await;
+
+            assert_eq!(output, ParseManifestOutput::default());
+        }
 
         #[tokio::test(flavor = "multi_thread")]
         async fn skips_requirements_that_cant_be_parsed() {

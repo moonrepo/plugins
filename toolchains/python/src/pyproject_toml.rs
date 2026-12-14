@@ -242,6 +242,16 @@ impl PyProjectToml {
             })
             .collect()
     }
+
+    pub fn get_name(&self) -> Option<&str> {
+        self.get_tool_poetry()
+            .and_then(|poetry| poetry.name.as_deref())
+            .or_else(|| {
+                self.project
+                    .as_ref()
+                    .and_then(|project| project.name.as_deref())
+            })
+    }
 }
 
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]

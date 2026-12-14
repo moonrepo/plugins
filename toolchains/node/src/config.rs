@@ -35,8 +35,7 @@ config_struct!(
         /// purposes, and not always enabled!
         pub profile_execution: Option<NodeProfileType>,
 
-        /// Unused. moon doesn't write version manager files.
-        #[deprecated]
+        /// When `version` is defined, syncs the version to the chosen config.
         pub sync_version_manager_config: Option<NodeVersionManager>,
 
         /// Configured version to download and install.

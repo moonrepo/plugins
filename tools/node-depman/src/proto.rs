@@ -613,7 +613,8 @@ pub fn activate_environment(
         output.env.insert("YARN_IGNORE_PATH".into(), "1".into());
 
         // Ahead of the globals directories, like `~/.yarn/bin`, which can hold
-        // another Yarn. Yarn 6's directory only has `yarn-bin`.
+        // another Yarn. Yarn 6's directory only has `yarn-bin`. A real path,
+        // as proto doesn't convert these paths (ADR-0010.3).
         if manager != PackageManager::Yarn6
             && let Some(dir) = input.context.tool_dir.join("shims").to_real_path()?
         {
@@ -689,6 +690,7 @@ fn create_internal_shim(
     bin_file: &str,
 ) -> AnyResult<()> {
     if env.os.is_windows() {
+        // ADR-0010.2 exception: the shim's content is text for `cmd.exe`, not a path in WASM
         fs::write_file(
             tool_dir.join("shims").join(format!("{shim_name}.cmd")),
             CMD_SHIM_TEMPLATE.replace("{bin_path}", &format!("..\\bin\\{bin_file}")),

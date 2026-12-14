@@ -19,8 +19,16 @@ mod node_depman_toolchain_tier2 {
                     .await
                     .unwrap();
 
-                assert_eq!(output.requires, ["node"], "{id}");
-                assert!(output.for_setup_toolchain, "{id}");
+                assert_eq!(
+                    output.requires,
+                    [ToolchainRequirement {
+                        id: Id::raw("node"),
+                        install_dependencies: None,
+                        setup_toolchain: Some(RequirementPhase::Before),
+                        setup_environment: Some(RequirementPhase::Before),
+                    }],
+                    "{id}"
+                );
             }
         }
     }

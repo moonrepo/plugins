@@ -45,7 +45,6 @@ projects:
   python-uv-toolchain: toolchains/python-uv
   ruby-toolchain: toolchains/ruby
   rust-toolchain: toolchains/rust
-  system-toolchain: toolchains/system
   typescript-toolchain: toolchains/typescript
 
 cache:

@@ -4,6 +4,8 @@
 
 #### 🚀 Updates
 
+- Updated to support moon v3 release.
+- Stabilized the plugin and no longer requires the `unstable_` prefix.
 - `installArgs` now documents that it also applies to `uv pip install`, when the Python toolchain's
   `packageManager` is `uv-pip`.
 - Task commands that run `pip3` are now detected.

@@ -12,6 +12,8 @@ use toolchain_common::get_docker_image_tag;
 /// satisfies it: the host's default policy stays inside the pinned feature band.
 /// The pinned version satisfies every policy, as they only roll forward. Only
 /// `major` allows a newer major, which `latest` fits.
+///
+/// Both are ADR-0011.1 exceptions.
 pub fn get_sdk_image_tag(
     version: Option<&UnresolvedVersionSpec>,
     global_json: Option<&str>,

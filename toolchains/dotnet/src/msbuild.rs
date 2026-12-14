@@ -105,7 +105,7 @@ pub fn parse_msbuild_output(stdout: &str) -> AnyResult<MsbuildEvaluation> {
 /// Lexically normalize a host path for cross-referencing MSBuild output
 /// against moon project paths: forward slashes, lowercased (paths on Windows
 /// are case-insensitive; MSBuild output casing is not guaranteed to match
-/// the on-disk casing moon reports).
+/// the on-disk casing moon reports). ADR-0010.2
 pub fn normalize_path_key(path: &str) -> String {
     path.replace('\\', "/").to_lowercase()
 }

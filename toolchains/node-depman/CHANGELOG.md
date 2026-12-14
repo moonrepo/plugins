@@ -4,6 +4,8 @@
 
 #### 🚀 Updates
 
+- Updated to support moon v3 release.
+- Stabilized the `nub` plugin and no longer requires the `unstable_` prefix.
 - Panics now report their message, instead of an `unreachable` WASM trap error.
 - `pn` and `pnx`, which pnpm 11 and 12 ship, are now pnpm executables.
 - `nubr`, which nub ships since v0.9.3, is now a Nub executable.

@@ -140,8 +140,9 @@ pub fn setup_environment(
                 if let Some(globals_dir) = &input.globals_dir
                     && let Some(archive) = get_binstall_archive(env.os, env.arch)
                 {
+                    // Falls back to `cargo install`, so a failure doesn't fail the action
                     let (op, result) =
-                        Operation::track_with_error("install-cargo-binstall", || {
+                        Operation::track_with_fallback("install-cargo-binstall", || {
                             install_prebuilt_binstall(
                                 env,
                                 globals_dir,
@@ -150,7 +151,15 @@ pub fn setup_environment(
                             )
                         })?;
 
-                    installed = result.is_some();
+                    if let Err(error) = result {
+                        host_log!(
+                            warn,
+                            "Unable to install prebuilt <shell>cargo-binstall</shell>, compiling it with <shell>cargo install</shell> instead: {error}",
+                        );
+                    } else {
+                        installed = true;
+                    }
+
                     output.operations.push(op);
                 }
 
@@ -227,6 +236,7 @@ fn install_prebuilt_binstall(
     archive: &str,
     version: Option<&Version>,
 ) -> AnyResult<()> {
+    // ADR-0010.5: moon has no input for a temp directory
     let temp_dir = VirtualPath::new("/moon/temp/rust").join(format!(
         "cargo-binstall-{}",
         SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()

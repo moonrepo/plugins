@@ -416,7 +416,7 @@ mod typescript_toolchain_tier1 {
                 })
                 .await;
 
-            assert!(!has_changed_file(&output, "/workspace/./tsconfig.json"));
+            assert!(!has_changed_file(&output, "/workspace/tsconfig.json"));
             assert!(
                 fs::read_file(sandbox.path().join("tsconfig.json"))
                     .unwrap()
@@ -492,7 +492,7 @@ mod typescript_toolchain_tier1 {
                 })
                 .await;
 
-            assert!(has_changed_file(&output, "/workspace/./tsconfig.json"));
+            assert!(has_changed_file(&output, "/workspace/tsconfig.json"));
             assert_snapshot!(fs::read_file(sandbox.path().join("tsconfig.json")).unwrap());
         }
 
@@ -513,7 +513,7 @@ mod typescript_toolchain_tier1 {
                 })
                 .await;
 
-            assert!(has_changed_file(&output, "/workspace/./tsconfig.root.json"));
+            assert!(has_changed_file(&output, "/workspace/tsconfig.root.json"));
             assert_snapshot!(fs::read_file(sandbox.path().join("tsconfig.root.json")).unwrap());
         }
 
@@ -532,7 +532,7 @@ mod typescript_toolchain_tier1 {
                 })
                 .await;
 
-            assert!(!has_changed_file(&output, "/workspace/./tsconfig.json"));
+            assert!(!has_changed_file(&output, "/workspace/tsconfig.json"));
         }
 
         #[tokio::test(flavor = "multi_thread")]
@@ -553,7 +553,7 @@ mod typescript_toolchain_tier1 {
                 })
                 .await;
 
-            assert!(!has_changed_file(&output, "/workspace/./tsconfig.json"));
+            assert!(!has_changed_file(&output, "/workspace/tsconfig.json"));
         }
 
         #[tokio::test(flavor = "multi_thread")]
@@ -575,7 +575,7 @@ mod typescript_toolchain_tier1 {
                 })
                 .await;
 
-            assert!(has_changed_file(&output, "/workspace/./tsconfig.json"));
+            assert!(has_changed_file(&output, "/workspace/tsconfig.json"));
             assert_snapshot!(fs::read_file(sandbox.path().join("tsconfig.json")).unwrap());
         }
 

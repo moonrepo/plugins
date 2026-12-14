@@ -6,13 +6,13 @@ use crate::package_graph::{GoPackageGraph, is_version_segment, module_dir_candid
 use extism_pdk::*;
 use moon_config::BinEntry;
 use moon_pdk::{
-    VirtualPathExt, command_exists, get_host_env_var, get_host_environment, locate_root,
+    VirtualPathExt, command_exists, get_host_env_var, get_host_env_vars, get_host_environment,
     parse_toolchain_config_schema,
 };
 use moon_pdk_api::*;
 use starbase_utils::fs;
 use std::path::PathBuf;
-use toolchain_common::append_bin_dir;
+use toolchain_common::{DirCache, RootLocator, append_bin_dir, skip_unparsable_file};
 
 #[plugin_fn]
 pub fn extend_project_graph(
@@ -138,33 +138,60 @@ pub fn extend_task_script(
 pub fn locate_dependencies_root(
     Json(input): Json<LocateDependenciesRootInput>,
 ) -> FnResult<Json<LocateDependenciesRootOutput>> {
-    let config = parse_toolchain_config_schema::<GoToolchainConfig>(input.toolchain_config)?;
-    let mut output = LocateDependenciesRootOutput::default();
+    let mut roots = locate_roots(&[input.starting_dir], input.toolchain_config)?;
 
-    // Find `go.work` first
-    if use_workspaces(&config)?
-        && let Some(root) = locate_root(&input.starting_dir, "go.work")
-    {
-        let go_work = GoWork::parse(fs::read_file(root.join("go.work"))?)?;
+    Ok(Json(roots.pop().unwrap_or_default()))
+}
 
-        if !go_work.modules.is_empty() {
-            output.members = Some(go_work.modules);
+#[plugin_fn]
+pub fn locate_dependencies_roots(
+    Json(input): Json<LocateDependenciesRootsInput>,
+) -> FnResult<Json<LocateDependenciesRootsOutput>> {
+    Ok(Json(LocateDependenciesRootsOutput {
+        roots: locate_roots(&input.starting_dirs, input.toolchain_config)?,
+    }))
+}
+
+fn locate_roots(
+    starting_dirs: &[VirtualPath],
+    toolchain_config: json::Value,
+) -> AnyResult<Vec<LocateDependenciesRootOutput>> {
+    let config = parse_toolchain_config_schema::<GoToolchainConfig>(toolchain_config)?;
+    let mut locator = RootLocator::default();
+    let mut workspace_members = DirCache::default();
+    let mut roots = vec![];
+
+    for starting_dir in starting_dirs {
+        let mut output = LocateDependenciesRootOutput::default();
+
+        // Find `go.work` first
+        if use_workspaces(&config)?
+            && let Some(root) = locator.locate(starting_dir, &["go.work"])
+        {
+            output.members = workspace_members
+                .get_or_load(&root, |root| {
+                    let go_work = GoWork::parse(fs::read_file(root.join("go.work"))?)?;
+
+                    Ok((!go_work.modules.is_empty()).then_some(go_work.modules))
+                })?
+                .clone();
+            output.root = Some(root);
         }
 
-        output.root = Some(root);
+        // Otherwise the nearest `go.mod`, as `go.sum` always sits beside it.
+        // Every directory below it is part of the module (nested modules find
+        // their own `go.mod` first), so projects there share its install
+        if output.root.is_none()
+            && let Some(root) = locator.locate(starting_dir, &["go.mod"])
+        {
+            output.members = Some(vec!["**/*".into()]);
+            output.root = Some(root);
+        }
+
+        roots.push(output);
     }
 
-    // Otherwise the nearest `go.mod`, as `go.sum` always sits beside it.
-    // Every directory below it is part of the module (nested modules find
-    // their own `go.mod` first), so projects there share its install
-    if output.root.is_none()
-        && let Some(root) = locate_root(&input.starting_dir, "go.mod")
-    {
-        output.members = Some(vec!["**/*".into()]);
-        output.root = Some(root);
-    }
-
-    Ok(Json(output))
+    Ok(roots)
 }
 
 #[plugin_fn]
@@ -209,8 +236,12 @@ pub fn install_dependencies(
 
 #[plugin_fn]
 pub fn parse_lock(Json(input): Json<ParseLockInput>) -> FnResult<Json<ParseLockOutput>> {
+    Ok(Json(skip_unparsable_file(&input.path, load_lock(&input))?))
+}
+
+fn load_lock(input: &ParseLockInput) -> AnyResult<ParseLockOutput> {
     let mut output = ParseLockOutput::default();
-    let go_sum = GoSum::parse(fs::read_file(input.path)?)?;
+    let go_sum = GoSum::parse(fs::read_file(&input.path)?)?;
 
     for (module, entries) in go_sum.dependencies {
         output.dependencies.insert(
@@ -229,25 +260,32 @@ pub fn parse_lock(Json(input): Json<ParseLockInput>) -> FnResult<Json<ParseLockO
         );
     }
 
-    Ok(Json(output))
+    Ok(output)
 }
 
 #[plugin_fn]
 pub fn parse_manifest(
     Json(input): Json<ParseManifestInput>,
 ) -> FnResult<Json<ParseManifestOutput>> {
+    Ok(Json(skip_unparsable_file(
+        &input.path,
+        load_manifest(&input),
+    )?))
+}
+
+fn load_manifest(input: &ParseManifestInput) -> AnyResult<ParseManifestOutput> {
     let mut output = ParseManifestOutput::default();
 
     match input.path.file_name().and_then(|name| name.to_str()) {
         Some("go.mod") => {
-            // ADR-0008.8: moon reads every `go.mod` below a root, which
-            // includes intentionally invalid ones in `testdata`
+            // ADR-0009.3: moon reads every `go.mod` below a root, which
+            // includes intentionally invalid ones in `testdata`, so don't warn
             let go_mod = match parse_go_mod(fs::read_file(&input.path)?) {
                 Ok(go_mod) => go_mod,
                 Err(error) => {
                     debug!("Skipping {}, as it can't be parsed: {error}", input.path);
 
-                    return Ok(Json(output));
+                    return Ok(output);
                 }
             };
 
@@ -274,7 +312,7 @@ pub fn parse_manifest(
         _ => {}
     }
 
-    Ok(Json(output))
+    Ok(output)
 }
 
 fn is_bin_installed(
@@ -365,6 +403,25 @@ pub fn setup_environment(
     Ok(Json(output))
 }
 
+// Variables that change what Go builds for. moon hashes a task's own env,
+// but not the host's, like a `GOOS` exported for a cross build
+const TARGET_ENV_VARS: [&str; 14] = [
+    "CGO_ENABLED",
+    "GO386",
+    "GOAMD64",
+    "GOARCH",
+    "GOARM",
+    "GOARM64",
+    "GOEXPERIMENT",
+    "GOFLAGS",
+    "GOMIPS",
+    "GOMIPS64",
+    "GOOS",
+    "GOPPC64",
+    "GORISCV64",
+    "GOWASM",
+];
+
 #[plugin_fn]
 pub fn hash_task_contents(
     Json(input): Json<HashTaskContentsInput>,
@@ -375,6 +432,21 @@ pub fn hash_task_contents(
     map.insert("os".into(), json::Value::String(env.os.to_string()));
     map.insert("arch".into(), json::Value::String(env.arch.to_string()));
     map.insert("libc".into(), json::Value::String(env.libc.to_string()));
+
+    let vars = get_host_env_vars(TARGET_ENV_VARS)?;
+    let target = TARGET_ENV_VARS
+        .into_iter()
+        .filter_map(|name| {
+            // Go treats an empty variable as unset
+            let value = vars.get(name).filter(|value| !value.is_empty())?;
+
+            Some((name.to_owned(), json::Value::String(value.to_owned())))
+        })
+        .collect::<json::Map<_, _>>();
+
+    if !target.is_empty() {
+        map.insert("env".into(), json::Value::Object(target));
+    }
 
     let mut contents = vec![json::Value::Object(map)];
 

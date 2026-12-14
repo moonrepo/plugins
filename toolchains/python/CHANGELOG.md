@@ -4,6 +4,7 @@
 
 #### 💥 Breaking
 
+- Stabilized the plugin and no longer requires the `unstable_` prefix.
 - `uv sync` at a uv workspace root now passes `--all-packages`. A plain `uv sync` at a root with its
   own `[project]` only synced the root package, and uninstalled the other members.
 - A venv is now recreated when its Python doesn't match `version`, so a version bump takes effect.
@@ -27,6 +28,7 @@
 
 #### 🚀 Updates
 
+- Updated to support moon v3 release.
 - pip and `uv pip` now install a project with only a `pyproject.toml`. A project with a
   `[build-system]` is installed with `-e .`, and one without only gets its dependencies, as with
   uv. Nothing is installed when there's nothing to install.
@@ -39,9 +41,14 @@
   development dependencies, uv sources inherited from the workspace root, uv `path` sources, and
   Poetry `path` dependencies. Poetry 1.x projects, with only `[tool.poetry]`, now get an alias.
 - `moon docker scaffold` no longer copies venvs into the sources skeleton.
+- `moon docker setup` with uv or Poetry now installs only third-party packages, with
+  `uv sync --no-install-local` (uv 0.8.14+) or `poetry install --no-root --no-directory`
+  (Poetry 1.8+), as the configs skeleton has no sources to build local packages from. The next
+  install, once the sources are copied, installs them. Requires moon to write the phase to
+  `dockerManifest.json`.
 - `moon docker scaffold` now stubs each project's `__init__.py` files, and the readme and license
-  files that its `pyproject.toml` points to, in the configs skeleton, and copies `setup.py` and
-  `setup.cfg`. `docker setup` failed to build local packages without them.
+  files that its `pyproject.toml` points to, in the configs skeleton for pip and `uv pip`, and
+  copies `setup.py` and `setup.cfg`. `docker setup` failed to build local packages without them.
 - Task hashes now include every declared dependency, by scope: optional dependencies,
   `[dependency-groups]`, `tool.uv.dev-dependencies`, `[build-system].requires` and the Poetry
   tables. A requirement without a version, or with one that can't be parsed like `~=1.4.2`, now
@@ -54,7 +61,11 @@
   requirements file, as uv does. pip needs 25.1 or later in the venv, so older pips skip the group.
 - Task commands `pip3` and `uvx` are now detected, and so is the `.python-versions` file.
 - Panics now report their message, instead of an `unreachable` WASM trap error.
-- Lockfile parse errors now name the lockfile.
+- A lockfile or manifest that can't be parsed, like `uv.lock` or `pyproject.toml`, is now skipped
+  with a warning that names it, instead of failing every task that hashes it.
+- Dependencies are now reported as installed once the venv has packages besides pip, setuptools
+  and wheel. In CI, moon skips the install when they are, like when the venv is restored from a
+  cache.
 
 #### 🐞 Fixes
 
@@ -71,6 +82,11 @@
 - Fixed the config link shown by `moon toolchain add`.
 - Fixed a version that can't be parsed in `poetry.lock`, `uv.lock` or `pylock.toml` failing every
   task hash. The version is now skipped.
+- Fixed commands and tasks activating the closest venv to their directory, like one in a nested
+  package, instead of the venv of their dependencies root. The root that moon passes (since moon
+  v3) is now used, and only without one is a venv located upwards.
+- Fixed the venv being created, and dependencies installed, before the package manager was set up,
+  as moon v3 no longer waits for it implicitly. It's now required before both.
 
 ## 0.3.2
 

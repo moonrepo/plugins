@@ -4,6 +4,7 @@
 
 #### 🚀 Updates
 
+- Updated to support moon v3 release.
 - `CARGO_INSTALL_ROOT` and `CARGO_HOME` are now used as-is for the globals directories when they
   already are a `bin` directory, instead of appending another `bin`.
 - **Behavior change:** When `version` is a fully-qualified version or channel, tasks now run with
@@ -20,9 +21,13 @@
 - `cargo-binstall` is now installed from its prebuilt GitHub release instead of being compiled with
   `cargo install`, which took minutes on cold CI runners. It falls back to `cargo install` when the
   download or unpacking (with `tar`) fails, or on hosts other than x64 and arm64 Linux, macOS, and
-  Windows.
+  Windows. The failure is logged as a warning, and its `install-cargo-binstall` operation fails
+  without an error, as moon fails the environment setup for an operation's error.
 - Panics now report their message, instead of an `unreachable` WASM trap error.
-- `Cargo.lock` parse errors now name the lockfile.
+- A `Cargo.lock` or `Cargo.toml` that can't be parsed is now skipped with a warning that names it,
+  instead of failing every task that hashes it.
+- Dependencies are now reported as installed when `Cargo.lock` exists, instead of moon checking for
+  `target`. With `CARGO_TARGET_DIR` set elsewhere, every run was a first install.
 
 #### 🐞 Fixes
 
@@ -46,6 +51,10 @@
 - Fixed bare dependency requirements (`1.2.3`) being parsed as exact versions instead of caret
   requirements, so task hashes with `hasher.optimization: accuracy` now track the resolved version
   from `Cargo.lock`. `[target.*]` dependencies are now included as well.
+- Fixed `workspace = true` dependencies being hashed with the wrong version, or none, when the
+  workspace root is also a package that declares or inherits the same dependency.
+  `[workspace.dependencies]` are now returned as `inheritable_dependencies` instead of being merged
+  into the root package's `dependencies`, so its tasks no longer hash every workspace dependency.
 - Includes `rust_tool` fixes for toolchain file precedence, Windows ARM64, and failed `rustup`
   commands.
 - Fixed a failed `cargo metadata` while pruning for Docker showing a JSON parse error, instead of

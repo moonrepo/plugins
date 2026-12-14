@@ -13,6 +13,7 @@ mod node_toolchain_tier1 {
         let output = plugin
             .register_toolchain(RegisterToolchainInput {
                 id: Id::raw("node"),
+                ..Default::default()
             })
             .await;
 
@@ -20,7 +21,7 @@ mod node_toolchain_tier1 {
     }
 
     #[tokio::test(flavor = "multi_thread")]
-    async fn doesnt_prompt_for_unused_settings() {
+    async fn prompts_for_sync_version_manager_config() {
         let sandbox = create_empty_moon_sandbox();
         let plugin = sandbox.create_toolchain("node").await;
 
@@ -28,7 +29,8 @@ mod node_toolchain_tier1 {
             .initialize_toolchain(InitializeToolchainInput::default())
             .await;
 
-        assert!(output.prompts.is_empty());
+        assert_eq!(output.prompts.len(), 1);
+        assert_eq!(output.prompts[0].setting, "syncVersionManagerConfig");
     }
 
     mod define_docker_metadata {

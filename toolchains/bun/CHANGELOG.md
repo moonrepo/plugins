@@ -4,9 +4,12 @@
 
 #### 🚀 Updates
 
+- Updated to support moon v3 release.
 - Panics now report their message, instead of an `unreachable` WASM trap error.
 - `.bumrc` and `.bun-version` are now config files, so they're copied into the Docker configs
   skeleton.
+- Now inherits the JavaScript toolchain's dependencies root, so `moon toolchain add bun` also adds
+  the JavaScript toolchain, which installs Bun's dependencies.
 
 #### 🐞 Fixes
 

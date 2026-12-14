@@ -16,7 +16,11 @@ pub fn register_toolchain(
         plugin_version: env!("CARGO_PKG_VERSION").into(),
         // `deno x --install-alias` creates `dx`
         exe_names: vec!["deno".into(), "dx".into()],
-        manifest_file_names: vec!["deno.json".into(), "deno.jsonc".into()],
+        manifest_file_names: vec![
+            "deno.json".into(),
+            "deno.jsonc".into(),
+            "package.json".into(),
+        ],
         lock_file_names: vec!["deno.lock".into()],
         vendor_dir_name: Some("node_modules".into()),
         ..Default::default()
@@ -47,7 +51,7 @@ pub fn define_docker_metadata(
 ) -> FnResult<Json<DefineDockerMetadataOutput>> {
     let config = parse_toolchain_config::<DenoToolchainConfig>(input.toolchain_config)?;
 
-    // Deno only tags full versions, like `2.9.8`, and `latest`
+    // ADR-0011.1 exception: Deno only tags full versions, like `2.9.8`, and `latest`
     let tag = match &config.version {
         version @ Some(UnresolvedVersionSpec::Version(_)) => {
             get_docker_image_tag(version.as_ref(), |_| None)

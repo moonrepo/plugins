@@ -138,6 +138,53 @@ mod dotnet_toolchain_tier2 {
         }
     }
 
+    mod locate_dependencies_roots {
+        use super::*;
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn locates_each_dir_in_order() {
+            let sandbox = create_empty_moon_sandbox();
+            sandbox.create_file("app/App.sln", "");
+            sandbox.create_file("app/src/Lib/Lib.csproj", "");
+            sandbox.create_file("app/src/Web/Web.csproj", "");
+            sandbox.create_file("tool/Tool.csproj", "");
+            sandbox.create_file("tool/packages.lock.json", "");
+            sandbox.create_file("other/marker.txt", "");
+
+            let plugin = sandbox.create_toolchain("dotnet").await;
+
+            let output = plugin
+                .locate_dependencies_roots(LocateDependenciesRootsInput {
+                    starting_dirs: vec![
+                        VirtualPath::new(sandbox.path().join("app/src/Lib")),
+                        VirtualPath::new(sandbox.path().join("other")),
+                        VirtualPath::new(sandbox.path().join("tool")),
+                        VirtualPath::new(sandbox.path().join("app/src/Web")),
+                    ],
+                    ..Default::default()
+                })
+                .await;
+
+            let root = |path: &str| LocateDependenciesRootOutput {
+                members: Some(vec!["**".into()]),
+                root: Some(VirtualPath::new(path)),
+            };
+
+            assert_eq!(
+                output.roots,
+                vec![
+                    root("/workspace/app"),
+                    LocateDependenciesRootOutput {
+                        members: Some(vec!["**".into()]),
+                        root: None,
+                    },
+                    root("/workspace/tool"),
+                    root("/workspace/app"),
+                ]
+            );
+        }
+    }
+
     mod extend_project_graph {
         use super::*;
 
@@ -683,6 +730,23 @@ mod dotnet_toolchain_tier2 {
         use super::*;
 
         #[tokio::test(flavor = "multi_thread")]
+        async fn skips_a_lockfile_that_cant_be_parsed() {
+            let sandbox = create_empty_moon_sandbox();
+            sandbox.create_file("packages.lock.json", r#"{"#);
+
+            let plugin = sandbox.create_toolchain("dotnet").await;
+
+            let output = plugin
+                .parse_lock(ParseLockInput {
+                    path: VirtualPath::new(sandbox.path().join("packages.lock.json")),
+                    ..Default::default()
+                })
+                .await;
+
+            assert!(output.dependencies.is_empty());
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
         async fn parses_generated_lockfile() {
             let sandbox = create_moon_sandbox("locked");
             let plugin = sandbox.create_toolchain("dotnet").await;
@@ -776,15 +840,48 @@ mod dotnet_toolchain_tier2 {
                 .await;
 
             // The workspace manifest resolves what versionless project
-            // references inherit.
+            // references inherit, and has no dependencies of its own.
+            assert!(output.dependencies.is_empty());
             assert_eq!(
-                output.dependencies["Newtonsoft.Json"]
+                output.inheritable_dependencies["Newtonsoft.Json"]
                     .get_version()
                     .unwrap()
                     .to_string(),
                 "13.0.3"
             );
             assert!(!output.publishable);
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn applies_msbuild_properties_to_the_evaluation() {
+            let sandbox = create_empty_moon_sandbox();
+            sandbox.create_file(
+                "Directory.Packages.props",
+                r#"<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="Gated" Version="1.0.0" Condition="'$(UseGated)' == 'true'" />
+  </ItemGroup>
+</Project>
+"#,
+            );
+
+            let plugin = sandbox.create_toolchain("dotnet").await;
+
+            let output = plugin
+                .parse_manifest(ParseManifestInput {
+                    path: VirtualPath::new(sandbox.path().join("Directory.Packages.props")),
+                    root: VirtualPath::new(sandbox.path()),
+                    toolchain_config: json!({
+                        "msbuildProperties": { "UseGated": "true" },
+                    }),
+                    ..Default::default()
+                })
+                .await;
+
+            assert!(output.inheritable_dependencies.contains_key("Gated"));
         }
     }
 

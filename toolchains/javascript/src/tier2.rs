@@ -8,8 +8,8 @@ use extism_pdk::*;
 use moon_common::path::paths_are_equal;
 use moon_config::DependencyScope;
 use moon_pdk::{
-    VirtualPathExt, get_host_environment, load_project_toolchain_config, load_toolchain_config,
-    locate_root_many, locate_root_many_with_check, parse_toolchain_config_schema, plugin_err,
+    VirtualPathExt, get_host_environment, load_project_or_workspace_toolchain_config,
+    load_toolchain_config, parse_toolchain_config_schema, plugin_err,
 };
 use moon_pdk_api::*;
 use nodejs_package_json::{
@@ -19,6 +19,7 @@ use rustc_hash::FxHashMap;
 use starbase_utils::yaml;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use toolchain_common::{DirCache, RootLocator, skip_unparsable_file};
 
 struct GraphPackage {
     id: Id,
@@ -326,19 +327,27 @@ pub fn define_requirements(
 ) -> FnResult<Json<DefineRequirementsOutput>> {
     let config =
         parse_toolchain_config_schema::<JavaScriptToolchainConfig>(input.toolchain_config)?;
-    let mut output = DefineRequirementsOutput {
-        for_setup_toolchain: true,
-        ..Default::default()
-    };
+    let mut output = DefineRequirementsOutput::default();
 
     if let Some(package_manager) = config.package_manager {
+        let mut ids = vec![];
+
         if !package_manager.is_standalone() {
-            output.requires.push("node".into());
+            ids.push("node".to_string());
         }
 
-        output
-            .requires
-            .push(package_manager.get_toolchain_id().to_string());
+        ids.push(package_manager.get_toolchain_id().to_string());
+
+        // Installing runs them, so they're set up before it
+        output.requires = ids
+            .into_iter()
+            .map(|id| ToolchainRequirement {
+                id: Id::raw(id),
+                install_dependencies: Some(RequirementPhase::Before),
+                setup_toolchain: Some(RequirementPhase::After),
+                setup_environment: Some(RequirementPhase::After),
+            })
+            .collect();
     }
 
     Ok(Json(output))
@@ -464,12 +473,31 @@ pub(crate) fn extract_workspace_members_and_catalogs(
 pub fn locate_dependencies_root(
     Json(input): Json<LocateDependenciesRootInput>,
 ) -> FnResult<Json<LocateDependenciesRootOutput>> {
-    let config =
-        parse_toolchain_config_schema::<JavaScriptToolchainConfig>(input.toolchain_config)?;
-    let mut output = LocateDependenciesRootOutput::default();
+    let mut roots = locate_roots(&[input.starting_dir], input.toolchain_config)?;
+
+    Ok(Json(roots.pop().unwrap_or_default()))
+}
+
+#[plugin_fn]
+pub fn locate_dependencies_roots(
+    Json(input): Json<LocateDependenciesRootsInput>,
+) -> FnResult<Json<LocateDependenciesRootsOutput>> {
+    Ok(Json(LocateDependenciesRootsOutput {
+        roots: locate_roots(&input.starting_dirs, input.toolchain_config)?,
+    }))
+}
+
+fn locate_roots(
+    starting_dirs: &[VirtualPath],
+    toolchain_config: json::Value,
+) -> AnyResult<Vec<LocateDependenciesRootOutput>> {
+    let config = parse_toolchain_config_schema::<JavaScriptToolchainConfig>(toolchain_config)?;
 
     let Some(package_manager) = config.package_manager else {
-        return Ok(Json(output));
+        return Ok(starting_dirs
+            .iter()
+            .map(|_| LocateDependenciesRootOutput::default())
+            .collect());
     };
 
     let package_manager_config: SharedPackageManagerConfig =
@@ -512,37 +540,42 @@ pub fn locate_dependencies_root(
         JavaScriptPackageManager::Yarn => vec!["yarn.lock"],
     };
 
-    // First attempt: find lock files
-    if let Some(root) = locate_root_many(&input.starting_dir, &lock_names) {
-        output.members = extract_workspace_members_and_catalogs(package_manager, &root)?;
-        output.root = Some(root);
+    let mut locator = RootLocator::default();
+    let mut workspace_members = DirCache::default();
+    let mut roots = vec![];
+
+    let load_members =
+        |dir: &VirtualPath| extract_workspace_members_and_catalogs(package_manager, dir);
+
+    for starting_dir in starting_dirs {
+        let mut output = LocateDependenciesRootOutput::default();
+
+        // First attempt: find lock files
+        if let Some(root) = locator.locate(starting_dir, &lock_names) {
+            output.members = workspace_members.get_or_load(&root, load_members)?.clone();
+            output.root = Some(root);
+        }
+        // Second attempt: find workspace-compatible manifest files
+        else if let Some((root, members)) =
+            locator.locate_with_check(starting_dir, &workspace_manifest_names, |dir| {
+                Ok(workspace_members.get_or_load(dir, load_members)?.clone())
+            })?
+        {
+            output.members = Some(members);
+            output.root = Some(root);
+        }
+        // Last attempt: find a manifest file (project only)
+        else if let Some(root) = locator.locate(starting_dir, &manifest_names) {
+            // Caches its catalogs, if the second attempt didn't already
+            workspace_members.get_or_load(&root, load_members)?;
+
+            output.root = Some(root);
+        }
+
+        roots.push(output);
     }
 
-    // Second attempt: find workspace-compatible manifest files
-    if output.root.is_none() {
-        locate_root_many_with_check(&input.starting_dir, &workspace_manifest_names, |root| {
-            let mut found = false;
-
-            if let Some(members) = extract_workspace_members_and_catalogs(package_manager, root)? {
-                output.root = Some(root.to_owned());
-                output.members = Some(members);
-                found = true;
-            }
-
-            Ok(found)
-        })?;
-    }
-
-    // Last attempt: find a manifest file (project only)
-    if output.root.is_none()
-        && let Some(root) = locate_root_many(&input.starting_dir, &manifest_names)
-    {
-        extract_workspace_members_and_catalogs(package_manager, &root)?;
-
-        output.root = Some(root);
-    }
-
-    Ok(Json(output))
+    Ok(roots)
 }
 
 #[plugin_fn]
@@ -560,17 +593,31 @@ pub fn install_dependencies(
     let env = get_host_environment()?;
     let mut inherit_install_args = true;
 
-    let package_manager_config: SharedPackageManagerConfig = match &input.project {
-        Some(project) => {
-            load_project_toolchain_config(&project.id, package_manager.get_toolchain_id())?
-        }
-        None => load_toolchain_config(package_manager.get_toolchain_id())?,
-    };
+    let package_manager_config: SharedPackageManagerConfig =
+        load_project_or_workspace_toolchain_config(
+            input.project.as_ref(),
+            package_manager.get_toolchain_id(),
+        )?;
 
     let yarn_major = if package_manager == JavaScriptPackageManager::Yarn {
         detect_yarn_major(package_manager_config.version.as_ref(), &input.root)?
     } else {
         0
+    };
+
+    // Otherwise moon checks for `node_modules`, which these never create,
+    // so every run would be a first install
+    output.installed = match package_manager {
+        JavaScriptPackageManager::Yarn if input.root.join(".pnp.cjs").exists() => Some(true),
+        // Without a `package.json`, Deno caches dependencies globally, which
+        // can't be checked, so leave it to the fingerprint, except in CI
+        JavaScriptPackageManager::Deno
+            if !input.root.join("package.json").exists()
+                && !input.root.join("node_modules").exists() =>
+        {
+            Some(!env.ci)
+        }
+        _ => None,
     };
 
     // Install
@@ -927,17 +974,10 @@ pub fn parse_lock(Json(input): Json<ParseLockInput>) -> FnResult<Json<ParseLockO
         _ => Ok(()),
     };
 
-    // ADR-0008.8
-    if let Err(error) = result {
-        let path = match input.path.to_real_path() {
-            Ok(Some(path)) => path.to_path_buf().display().to_string(),
-            _ => input.path.to_string(),
-        };
-
-        return Err(anyhow!("Failed to parse <file>{path}</file>: {error}").into());
-    }
-
-    Ok(Json(output))
+    Ok(Json(skip_unparsable_file(
+        &input.path,
+        result.map(|_| output),
+    )?))
 }
 
 // ADR-0008.5: Skip a dependency whose version can't be parsed
@@ -1048,7 +1088,14 @@ fn create_manifest_dependency(
 pub fn parse_manifest(
     Json(input): Json<ParseManifestInput>,
 ) -> FnResult<Json<ParseManifestOutput>> {
-    let manifest = PackageJson::load(input.path)?;
+    Ok(Json(skip_unparsable_file(
+        &input.path,
+        load_manifest(&input),
+    )?))
+}
+
+fn load_manifest(input: &ParseManifestInput) -> AnyResult<ParseManifestOutput> {
+    let manifest = PackageJson::load(input.path.clone())?;
     let catalogs = load_catalogs(&input.root)?;
     let mut output = ParseManifestOutput::default();
 
@@ -1090,7 +1137,9 @@ pub fn parse_manifest(
         && (manifest.main.is_some() || manifest.module.is_some() || manifest.exports.is_some())
         && manifest.workspaces.is_none();
 
-    Ok(Json(output))
+    output.name = manifest.name.clone();
+
+    Ok(output)
 }
 
 #[plugin_fn]
@@ -1106,12 +1155,11 @@ pub fn setup_environment(
         && let Some(package_manager) = config.package_manager
         && package_manager.is_for_node()
     {
-        let package_manager_config: SharedPackageManagerConfig = match &input.project {
-            Some(project) => {
-                load_project_toolchain_config(&project.id, package_manager.get_toolchain_id())?
-            }
-            None => load_toolchain_config(package_manager.get_toolchain_id())?,
-        };
+        let package_manager_config: SharedPackageManagerConfig =
+            load_project_or_workspace_toolchain_config(
+                input.project.as_ref(),
+                package_manager.get_toolchain_id(),
+            )?;
 
         let package_path = input.root.join("package.json");
 

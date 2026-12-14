@@ -43,7 +43,19 @@ mod javascript_toolchain_tier2 {
                     .await
                     .unwrap();
 
-                assert_eq!(output.requires, expected, "{package_manager}");
+                assert_eq!(
+                    output.requires,
+                    expected
+                        .into_iter()
+                        .map(|id| ToolchainRequirement {
+                            id: Id::raw(id),
+                            install_dependencies: Some(RequirementPhase::Before),
+                            setup_toolchain: Some(RequirementPhase::After),
+                            setup_environment: Some(RequirementPhase::After),
+                        })
+                        .collect::<Vec<_>>(),
+                    "{package_manager}"
+                );
             }
         }
     }
@@ -1503,6 +1515,134 @@ mod javascript_toolchain_tier2 {
         }
     }
 
+    mod locate_dependencies_roots {
+        use super::*;
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn locates_each_dir_in_order() {
+            let sandbox = create_moon_sandbox("locate");
+            let plugin = sandbox.create_toolchain("javascript").await;
+
+            let output = plugin
+                .locate_dependencies_roots(LocateDependenciesRootsInput {
+                    starting_dirs: vec![
+                        VirtualPath::new(sandbox.path().join("workspace/packages/a/nested")),
+                        VirtualPath::new(sandbox.path()),
+                        VirtualPath::new(sandbox.path().join("package/nested")),
+                    ],
+                    toolchain_config: json!({
+                        "packageManager": "npm"
+                    }),
+                    ..Default::default()
+                })
+                .await;
+
+            assert_eq!(
+                output.roots,
+                vec![
+                    LocateDependenciesRootOutput {
+                        members: Some(vec!["packages/*".into()]),
+                        root: Some(VirtualPath::new("/workspace/workspace")),
+                    },
+                    LocateDependenciesRootOutput::default(),
+                    LocateDependenciesRootOutput {
+                        members: None,
+                        root: Some(VirtualPath::new("/workspace/package")),
+                    },
+                ]
+            );
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn returns_nothing_for_each_dir_if_pm_not_configured() {
+            let sandbox = create_moon_sandbox("locate");
+            let plugin = sandbox.create_toolchain("javascript").await;
+
+            let output = plugin
+                .locate_dependencies_roots(LocateDependenciesRootsInput {
+                    starting_dirs: vec![
+                        VirtualPath::new(sandbox.path().join("package")),
+                        VirtualPath::new(sandbox.path().join("workspace")),
+                    ],
+                    toolchain_config: json!({
+                        "packageManager": null
+                    }),
+                    ..Default::default()
+                })
+                .await;
+
+            assert_eq!(
+                output.roots,
+                vec![LocateDependenciesRootOutput::default(); 2]
+            );
+        }
+
+        // Directories that share a root reuse its cached manifest
+        #[tokio::test(flavor = "multi_thread")]
+        async fn shares_roots_between_dirs() {
+            let sandbox = create_moon_sandbox("locate");
+            let plugin = sandbox.create_toolchain("javascript").await;
+
+            let output = plugin
+                .locate_dependencies_roots(LocateDependenciesRootsInput {
+                    starting_dirs: vec![
+                        VirtualPath::new(sandbox.path().join("workspace/packages/a/nested")),
+                        VirtualPath::new(sandbox.path().join("workspace")),
+                        VirtualPath::new(sandbox.path().join("package/nested")),
+                        VirtualPath::new(sandbox.path().join("package")),
+                    ],
+                    toolchain_config: json!({
+                        "packageManager": "npm"
+                    }),
+                    ..Default::default()
+                })
+                .await;
+
+            let workspace = LocateDependenciesRootOutput {
+                members: Some(vec!["packages/*".into()]),
+                root: Some(VirtualPath::new("/workspace/workspace")),
+            };
+            let package = LocateDependenciesRootOutput {
+                members: None,
+                root: Some(VirtualPath::new("/workspace/package")),
+            };
+
+            assert_eq!(
+                output.roots,
+                [vec![workspace; 2], vec![package; 2]].concat()
+            );
+        }
+
+        // Directories that share a root reuse its cached manifest
+        #[tokio::test(flavor = "multi_thread")]
+        async fn shares_lock_roots_between_dirs() {
+            let sandbox = create_moon_sandbox("locate");
+            sandbox.create_file("workspace/pnpm-lock.yaml", "");
+            let plugin = sandbox.create_toolchain("javascript").await;
+
+            let output = plugin
+                .locate_dependencies_roots(LocateDependenciesRootsInput {
+                    starting_dirs: vec![
+                        VirtualPath::new(sandbox.path().join("workspace/packages/a/nested")),
+                        VirtualPath::new(sandbox.path().join("workspace/packages/a")),
+                        VirtualPath::new(sandbox.path().join("workspace")),
+                    ],
+                    toolchain_config: json!({
+                        "packageManager": "pnpm"
+                    }),
+                    ..Default::default()
+                })
+                .await;
+
+            let workspace = LocateDependenciesRootOutput {
+                members: Some(vec!["packages/*".into()]),
+                root: Some(VirtualPath::new("/workspace/workspace")),
+            };
+
+            assert_eq!(output.roots, vec![workspace; 3]);
+        }
+    }
+
     mod install_dependencies {
         use super::*;
 
@@ -1789,6 +1929,42 @@ mod javascript_toolchain_tier2 {
 
         mod deno {
             use super::*;
+
+            #[tokio::test(flavor = "multi_thread")]
+            async fn reports_installed_without_node_modules_outside_ci() {
+                for (files, ci, expected) in [
+                    (&[][..], false, Some(true)),
+                    (&[][..], true, Some(false)),
+                    // Otherwise moon checks for `node_modules`
+                    (&["package.json"][..], false, None),
+                    (&["node_modules/.deno/.setup-cache.bin"][..], false, None),
+                ] {
+                    let sandbox = create_empty_moon_sandbox();
+
+                    for file in files {
+                        sandbox.create_file(file, "{}");
+                    }
+
+                    let plugin = sandbox
+                        .create_toolchain_with_config("javascript", |cfg| {
+                            cfg.host_environment(HostEnvironment {
+                                ci,
+                                ..Default::default()
+                            });
+                        })
+                        .await;
+
+                    let output = plugin
+                        .install_dependencies(InstallDependenciesInput {
+                            root: VirtualPath::new(sandbox.path()),
+                            toolchain_config: json!({ "packageManager": "deno" }),
+                            ..Default::default()
+                        })
+                        .await;
+
+                    assert_eq!(output.installed, expected, "{files:?}, ci: {ci}");
+                }
+            }
 
             #[tokio::test(flavor = "multi_thread")]
             async fn default_commands() {
@@ -2751,6 +2927,18 @@ mod javascript_toolchain_tier2 {
             }
 
             #[tokio::test(flavor = "multi_thread")]
+            async fn reports_pnp_installs_as_installed() {
+                let output = install(json!({}), &[(".pnp.cjs", "")], false, &[], false).await;
+
+                assert_eq!(output.installed, Some(true));
+
+                // Otherwise moon checks for `node_modules`
+                let output = install(json!({}), &[], false, &[], false).await;
+
+                assert_eq!(output.installed, None);
+            }
+
+            #[tokio::test(flavor = "multi_thread")]
             async fn default_commands() {
                 let sandbox = create_empty_moon_sandbox();
                 let plugin = sandbox.create_toolchain("javascript").await;
@@ -3004,6 +3192,23 @@ mod javascript_toolchain_tier2 {
 
     mod parse_manifest {
         use super::*;
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn skips_a_manifest_that_cant_be_parsed() {
+            let sandbox = create_empty_moon_sandbox();
+            sandbox.create_file("package.json", r#"{"#);
+
+            let plugin = sandbox.create_toolchain("javascript").await;
+
+            let output = plugin
+                .parse_manifest(ParseManifestInput {
+                    path: VirtualPath::new(sandbox.path().join("package.json")),
+                    ..Default::default()
+                })
+                .await;
+
+            assert_eq!(output, ParseManifestOutput::default());
+        }
 
         #[tokio::test(flavor = "multi_thread")]
         async fn parses_workspace() {
@@ -3416,6 +3621,26 @@ mod javascript_toolchain_tier2 {
 
     mod parse_lock {
         use super::*;
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn skips_a_lockfile_that_cant_be_parsed() {
+            let sandbox = create_empty_moon_sandbox();
+            sandbox.create_file(
+                "package-lock.json",
+                r#"{"lockfileVersion": 4, "packages": {"node_modules/ms": {"version": "2.1.3"}}}"#,
+            );
+
+            let plugin = sandbox.create_toolchain("javascript").await;
+
+            let output = plugin
+                .parse_lock(ParseLockInput {
+                    path: VirtualPath::new(sandbox.path().join("package-lock.json")),
+                    ..Default::default()
+                })
+                .await;
+
+            assert!(output.dependencies.is_empty());
+        }
 
         fn create_lockfile_sandbox(pm: &str) -> MoonWasmSandbox {
             let sandbox = create_moon_sandbox("deps");

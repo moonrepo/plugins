@@ -8,9 +8,13 @@ pub fn define_requirements(
     Json(_): Json<DefineRequirementsInput>,
 ) -> FnResult<Json<DefineRequirementsOutput>> {
     Ok(Json(DefineRequirementsOutput {
-        requires: vec!["unstable_python".into()],
-        for_setup_environment: false,
         // Requires python to run poetry
-        for_setup_toolchain: true,
+        requires: vec![ToolchainRequirement {
+            id: Id::raw("python"),
+            install_dependencies: None,
+            setup_toolchain: Some(RequirementPhase::Before),
+            setup_environment: None,
+        }],
+        inherits_root_from: Some(Id::raw("python")),
     }))
 }

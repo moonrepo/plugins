@@ -4,10 +4,16 @@
 
 #### 🚀 Updates
 
+- A `deno.json` that can't be parsed is now skipped with a warning, instead of failing every task
+  that hashes it.
+- Updated to support moon v3 release.
 - Panics now report their message, instead of an `unreachable` WASM trap error.
 - `dx`, which `deno x --install-alias` creates, is now a Deno executable.
 - `deno.bins` installs now always pass `--force`, as `deno install --global` fails on an existing
-  install. moon v2 doesn't run them yet, as the Deno toolchain has no dependencies root.
+  install.
+- Now inherits the JavaScript toolchain's dependencies root, so `moon toolchain add deno` also adds
+  the JavaScript toolchain, which installs Deno's dependencies. The `bins` are now installed for
+  every project that uses both toolchains, not only when Deno is JavaScript's `packageManager`.
 
 #### 🐞 Fixes
 

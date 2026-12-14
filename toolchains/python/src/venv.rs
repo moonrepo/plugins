@@ -13,6 +13,14 @@ pub fn parse_pip_dist_info_version(name: &str) -> Option<pep440_rs::Version> {
     pep440_rs::Version::from_str(version).ok()
 }
 
+/// Whether a `site-packages` entry is an installed distribution, other than
+/// the pip, setuptools and wheel that a venv is seeded with.
+pub fn is_installed_dist_info(name: &str) -> bool {
+    name.strip_suffix(".dist-info")
+        .and_then(|name| name.split('-').next())
+        .is_some_and(|name| !matches!(name, "pip" | "setuptools" | "wheel"))
+}
+
 /// Whether pip supports `--group` (PEP 735), which pip 25.1 added.
 pub fn pip_supports_dependency_groups(version: &pep440_rs::Version) -> bool {
     version.release() >= [25, 1].as_slice()
@@ -85,6 +93,17 @@ mod tests {
 
     fn spec(value: &str) -> UnresolvedVersionSpec {
         UnresolvedVersionSpec::parse(value).unwrap()
+    }
+
+    #[test]
+    fn skips_seed_packages() {
+        assert!(is_installed_dist_info("requests-2.32.3.dist-info"));
+        assert!(is_installed_dist_info("pip_tools-7.4.1.dist-info"));
+        assert!(!is_installed_dist_info("pip-25.1.dist-info"));
+        assert!(!is_installed_dist_info("setuptools-80.0.0.dist-info"));
+        assert!(!is_installed_dist_info("wheel-0.45.1.dist-info"));
+        assert!(!is_installed_dist_info("_virtualenv.pth"));
+        assert!(!is_installed_dist_info("requests"));
     }
 
     #[test]

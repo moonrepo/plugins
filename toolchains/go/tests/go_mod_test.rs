@@ -45,17 +45,11 @@ mod go_mod {
             go_mod.require,
             vec![
                 ModuleDependency {
-                    module: Module {
-                        module_path: "example.com/new/thing/v2".into(),
-                        version: "v2.3.4".into(),
-                    },
+                    module: Module::new("example.com/new/thing/v2", "v2.3.4"),
                     indirect: false
                 },
                 ModuleDependency {
-                    module: Module {
-                        module_path: "example.com/old/thing".into(),
-                        version: "v1.2.3".into(),
-                    },
+                    module: Module::new("example.com/old/thing", "v1.2.3"),
                     indirect: false
                 }
             ]
@@ -63,23 +57,17 @@ mod go_mod {
         assert_eq!(
             go_mod.exclude,
             vec![ModuleDependency {
-                module: Module {
-                    module_path: "example.com/old/thing".into(),
-                    version: "v1.2.3".into(),
-                },
+                module: Module::new("example.com/old/thing", "v1.2.3"),
                 indirect: false
             }]
         );
         assert_eq!(
             go_mod.replace,
-            vec![ModuleReplacement {
-                module_path: "example.com/bad/thing".into(),
-                version: Some("v1.4.5".into()),
-                replacement: Replacement::Module(Module {
-                    module_path: "example.com/good/thing".into(),
-                    version: "v1.4.5".into(),
-                })
-            }]
+            vec![ModuleReplacement::new(
+                "example.com/bad/thing",
+                Some("v1.4.5".into()),
+                Replacement::Module(Module::new("example.com/good/thing", "v1.4.5"))
+            )]
         );
         assert_eq!(
             go_mod.retract,

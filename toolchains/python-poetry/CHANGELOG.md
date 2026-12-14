@@ -4,6 +4,8 @@
 
 #### 🚀 Updates
 
+- Updated to support moon v3 release.
+- Stabilized the plugin and no longer requires the `unstable_` prefix.
 - Panics now report their message, instead of an `unreachable` WASM trap error.
 
 ## 0.1.3

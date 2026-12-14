@@ -7,9 +7,16 @@ publish = false
 
 [dependencies]
 common = { path = "../common" }
+extism-pdk = { workspace = true, optional = true }
+moon_pdk = { workspace = true, optional = true }
 moon_pdk_api = { workspace = true }
+rustc-hash = { workspace = true }
+starbase_utils = { workspace = true, features = ["json"] }
+
+[dev-dependencies]
+starbase_sandbox = { workspace = true }
 
 [features]
 # moon doesn't provide proto's `load_tool_versions` host function, so tools
 # embedded in toolchains load versions within the plugin instead
-wasm = ["common/wasm", "common/tool-versions-fallback"]
+wasm = ["dep:extism-pdk", "dep:moon_pdk", "common/wasm", "common/tool-versions-fallback"]

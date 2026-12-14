@@ -4,8 +4,10 @@
 
 #### 🚀 Updates
 
+- Updated to support moon v3 release.
 - Panics now report their message, instead of an `unreachable` WASM trap error.
-- Lockfile parse errors now name the lockfile.
+- A lockfile or `package.json` that can't be parsed, like npm 12's `package-lock.json` without a
+  `name`, is now skipped with a warning that names it, instead of failing every task that hashes it.
 - Workspace dependencies declared with a version range, like `"b": "^1.0.0"`, are now project
   dependencies for npm, Yarn and Bun when the workspace package's version satisfies the range, as
   those package managers link them. These new edges can expose dependency cycles.
@@ -96,6 +98,11 @@
 
 #### 🐞 Fixes
 
+- Fixed Yarn Plug'n'Play repos, and Deno workspaces without a `package.json`, installing
+  dependencies on every run. moon took the missing `node_modules` as a first install, which skips
+  the change check and dedupe, and installs in `--affected` runs. They're now reported as installed
+  once `.pnp.cjs` exists, and outside CI for Deno, which caches dependencies globally.
+
 - Fixed `package.json` fields that npm accepts but the toolchain couldn't parse failing every moon
   command, like `"version": "1.0"`, `"bundleDependencies": true` or an `engines` array. Those
   fields are now skipped.
@@ -169,6 +176,8 @@
   `alias@npm:is-number@7.0.0, is-number@npm:^7.0.0`, only being recorded under the alias, so the
   real package's locked version never reached task hashes. Task hashes change once for them.
 - Fixed packages with `root-workspace` in their name being left out of task hashes.
+- Fixed dependencies being installed before Node.js and the package manager were set up, as moon
+  v3 no longer waits for them implicitly. They're now required before installing.
 
 #### ⚙️ Internal
 

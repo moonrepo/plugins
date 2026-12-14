@@ -9,10 +9,10 @@ tasks:
     args:
     - --main
     - app
-    - --tsConfig
-    - $workspaceRoot/app/tsconfig.app.json
     - --outputPath
     - $workspaceRoot/dist/app
+    - --tsConfig
+    - $workspaceRoot/app/tsconfig.app.json
   create-script:
     command: mkdir -p apps/frontend/scripts && touch apps/frontend/scripts/my-script.sh && chmod +x apps/frontend/scripts/my-script.sh
     toolchains: system
@@ -21,8 +21,8 @@ tasks:
     args:
     - --buildTarget
     - acme:build
-    - --no-turbo
     - --dev
+    - --no-turbo
   e2e:
     command: cypress
     args:
@@ -54,8 +54,8 @@ tasks:
   test:
     command: jest
     args:
-    - --passWithNoTests
     - --jestConfig
     - $workspaceRoot/libs/my-lib/jest.config.ts
+    - --passWithNoTests
 toolchains:
   default: node

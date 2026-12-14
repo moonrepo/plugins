@@ -10,7 +10,19 @@ use moon_pdk::{
 };
 use moon_pdk_api::*;
 use std::path::PathBuf;
-use toolchain_common::{append_bin_dir, debug};
+use toolchain_common::{append_bin_dir, debug, skip_unparsable_file};
+
+#[plugin_fn]
+pub fn define_requirements(
+    Json(_): Json<DefineRequirementsInput>,
+) -> FnResult<Json<DefineRequirementsOutput>> {
+    Ok(Json(DefineRequirementsOutput {
+        // The JavaScript toolchain installs its dependencies, and this
+        // toolchain sets up its environment in the same root
+        inherits_root_from: Some(Id::raw("javascript")),
+        ..Default::default()
+    }))
+}
 
 // `deno install --global` writes to `$DENO_INSTALL_ROOT/bin`, otherwise `~/.deno/bin`.
 // moon only adds globals directories when `version` is set, and proto's globals
@@ -116,6 +128,12 @@ pub fn extend_task_script(
 pub fn parse_manifest(
     Json(input): Json<ParseManifestInput>,
 ) -> FnResult<Json<ParseManifestOutput>> {
+    let path = input.path.clone();
+
+    Ok(Json(skip_unparsable_file(&path, load_manifest(input))?))
+}
+
+fn load_manifest(input: ParseManifestInput) -> AnyResult<ParseManifestOutput> {
     let mut output = ParseManifestOutput::default();
     let manifest = DenoJson::load(input.path)?;
 
@@ -166,7 +184,9 @@ pub fn parse_manifest(
     output.publishable =
         manifest.name.is_some() && manifest.version.is_some() && manifest.exports.is_some();
 
-    Ok(Json(output))
+    output.name = manifest.name.clone();
+
+    Ok(output)
 }
 
 #[plugin_fn]

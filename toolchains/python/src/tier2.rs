@@ -2,15 +2,15 @@ use crate::config::*;
 use crate::managers::*;
 use crate::pyproject_toml::{PyProjectToml, normalize_distribution_name, normalize_path};
 use crate::venv::{
-    is_venv_version_compatible, parse_pip_dist_info_version, parse_pyvenv_cfg_version,
-    pip_supports_dependency_groups, to_uv_python_request,
+    is_installed_dist_info, is_venv_version_compatible, parse_pip_dist_info_version,
+    parse_pyvenv_cfg_version, pip_supports_dependency_groups, to_uv_python_request,
 };
 use extism_pdk::*;
 use moon_config::{DependencyScope, UnresolvedVersionSpec, Version};
 use moon_pdk::VirtualPathExt;
 use moon_pdk::{
-    get_host_env_var, get_host_environment, load_project_toolchain_config, load_toolchain_config,
-    locate_root, locate_root_many, locate_root_many_with_check, parse_toolchain_config_schema,
+    get_host_env_var, get_host_environment, load_project_or_workspace_toolchain_config,
+    locate_root, locate_root_many_with_check, parse_toolchain_config_schema,
 };
 use moon_pdk_api::*;
 use pep508_rs::{Requirement, VersionOrUrl};
@@ -18,6 +18,7 @@ use starbase_utils::fs;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::rc::Rc;
+use toolchain_common::{DirCache, RootLocator, get_docker_phase, skip_unparsable_file};
 
 #[plugin_fn]
 pub fn define_requirements(
@@ -25,23 +26,26 @@ pub fn define_requirements(
 ) -> FnResult<Json<DefineRequirementsOutput>> {
     let config = parse_toolchain_config_schema::<PythonToolchainConfig>(input.toolchain_config)?;
 
+    // Package managers are installed after Python, and set up before
+    // the venv is created and dependencies are installed, which run them
+    let require = |id: String| ToolchainRequirement {
+        id: Id::raw(id),
+        install_dependencies: Some(RequirementPhase::Before),
+        setup_toolchain: Some(RequirementPhase::After),
+        setup_environment: Some(RequirementPhase::Before),
+    };
+
     Ok(Json(DefineRequirementsOutput {
         requires: match config.package_manager {
             // `uv pip` installs with the pip toolchain's args,
             // and creates the venv with the uv toolchain's
             Some(PythonPackageManager::UvPip) => {
-                vec!["unstable_uv".into(), "unstable_pip".into()]
+                vec![require("uv".into()), require("pip".into())]
             }
-            Some(package_manager) => vec![format!("unstable_{package_manager}")],
+            Some(package_manager) => vec![require(package_manager.to_string())],
             None => vec![],
         },
-        // We must ensure package managers are fully installed
-        // before we setup the environment, otherwise commands fail
-        for_setup_environment: true,
-        // However, we don't want this when we setup this toolchain,
-        // because the package managers depend on us, and it would
-        // introduce a cycle
-        for_setup_toolchain: false,
+        ..Default::default()
     }))
 }
 
@@ -278,24 +282,38 @@ fn find_uv_workspace_root(
     Ok(found)
 }
 
-/// Activate the closest venv, like its `activate` script does.
+/// Activate the venv of the dependencies root (or otherwise the closest one),
+/// like its `activate` script does.
 fn activate_venv(
     config: &PythonToolchainConfig,
     current_dir: &VirtualPath,
+    dependencies_root: Option<&VirtualPath>,
     output: &mut ExtendCommandOutput,
 ) -> AnyResult<()> {
-    let Some(venv_parent) = locate_root(current_dir, &config.venv_name) else {
-        return Ok(());
+    // The venv is created in the dependencies root, which moon passes when the
+    // toolchain has one, otherwise it's located upwards from the current dir
+    let venv_parent = match dependencies_root {
+        Some(root) => root.to_owned(),
+        None => match locate_root(current_dir, &config.venv_name) {
+            Some(parent) => parent,
+            None => return Ok(()),
+        },
     };
 
-    let Some(venv_root) = venv_parent.join(&config.venv_name).to_real_path()? else {
+    let venv_dir = venv_parent.join(&config.venv_name);
+
+    if !venv_dir.exists() {
+        return Ok(());
+    }
+
+    let Some(venv_root) = venv_dir.to_real_path()? else {
         return Ok(());
     };
 
     output.paths.push(venv_root.join("Scripts").to_path_buf());
     output.paths.push(venv_root.join("bin").to_path_buf());
 
-    // Env values are passed on as they are, so they need the real path,
+    // Env values are passed on as they are, so they need the real path (ADR-0010.3),
     // which Poetry and `uv pip` install into, unlike `.venv` alone
     let venv_root = venv_root.to_string_lossy().to_string();
 
@@ -319,7 +337,12 @@ pub fn extend_command(
     let config = parse_toolchain_config_schema::<PythonToolchainConfig>(input.toolchain_config)?;
     let mut output = ExtendTaskCommandOutput::default();
 
-    activate_venv(&config, &input.current_dir, &mut output)?;
+    activate_venv(
+        &config,
+        &input.current_dir,
+        input.dependencies_root.as_ref(),
+        &mut output,
+    )?;
 
     // uv picks its Python from `.python-version` and `requires-python` before PATH,
     // so point its commands and tasks at the configured version (D2)
@@ -338,11 +361,31 @@ pub fn extend_command(
 pub fn locate_dependencies_root(
     Json(input): Json<LocateDependenciesRootInput>,
 ) -> FnResult<Json<LocateDependenciesRootOutput>> {
-    let config = parse_toolchain_config_schema::<PythonToolchainConfig>(input.toolchain_config)?;
-    let mut output = LocateDependenciesRootOutput::default();
+    let mut roots = locate_roots(&[input.starting_dir], input.toolchain_config)?;
+
+    Ok(Json(roots.pop().unwrap_or_default()))
+}
+
+#[plugin_fn]
+pub fn locate_dependencies_roots(
+    Json(input): Json<LocateDependenciesRootsInput>,
+) -> FnResult<Json<LocateDependenciesRootsOutput>> {
+    Ok(Json(LocateDependenciesRootsOutput {
+        roots: locate_roots(&input.starting_dirs, input.toolchain_config)?,
+    }))
+}
+
+fn locate_roots(
+    starting_dirs: &[VirtualPath],
+    toolchain_config: json::Value,
+) -> AnyResult<Vec<LocateDependenciesRootOutput>> {
+    let config = parse_toolchain_config_schema::<PythonToolchainConfig>(toolchain_config)?;
 
     let Some(package_manager) = config.package_manager else {
-        return Ok(Json(output));
+        return Ok(starting_dirs
+            .iter()
+            .map(|_| LocateDependenciesRootOutput::default())
+            .collect());
     };
 
     let manifest_names = match package_manager {
@@ -361,35 +404,41 @@ pub fn locate_dependencies_root(
         PythonPackageManager::Uv => vec!["uv.lock"],
     };
 
-    // First attempt: find lock files
-    if let Some(root) = locate_root_many(&input.starting_dir, &lock_names) {
-        output.members =
-            PyProjectToml::load(root.join("pyproject.toml"))?.extract_members(package_manager);
-        output.root = Some(root);
+    let mut locator = RootLocator::default();
+    let mut workspace_members = DirCache::default();
+    let mut roots = vec![];
+
+    // Members are only extracted from tools (like uv workspaces)
+    let load_members = |dir: &VirtualPath| {
+        Ok(PyProjectToml::load(dir.join("pyproject.toml"))?.extract_members(package_manager))
+    };
+
+    for starting_dir in starting_dirs {
+        let mut output = LocateDependenciesRootOutput::default();
+
+        // First attempt: find lock files
+        if let Some(root) = locator.locate(starting_dir, &lock_names) {
+            output.members = workspace_members.get_or_load(&root, load_members)?.clone();
+            output.root = Some(root);
+        }
+        // Second attempt: find workspace-compatible manifest files
+        else if let Some((root, members)) =
+            locator.locate_with_check(starting_dir, &manifest_names, |dir| {
+                Ok(workspace_members.get_or_load(dir, load_members)?.clone())
+            })?
+        {
+            output.members = Some(members);
+            output.root = Some(root);
+        }
+        // Last attempt: find a manifest file (project only)
+        else {
+            output.root = locator.locate(starting_dir, &manifest_names);
+        }
+
+        roots.push(output);
     }
 
-    // Second attempt: find workspace-compatible manifest files
-    if output.root.is_none() {
-        locate_root_many_with_check(&input.starting_dir, &manifest_names, |root| {
-            let manifest = PyProjectToml::load(root.join("pyproject.toml"))?;
-            let mut found = false;
-
-            if let Some(members) = manifest.extract_members(package_manager) {
-                output.root = Some(root.to_owned());
-                output.members = Some(members);
-                found = true;
-            }
-
-            Ok(found)
-        })?;
-    }
-
-    // Last attempt: find a manifest file (project only)
-    if output.root.is_none() {
-        output.root = locate_root_many(&input.starting_dir, &manifest_names);
-    }
-
-    Ok(Json(output))
+    Ok(roots)
 }
 
 #[plugin_fn]
@@ -403,6 +452,27 @@ pub fn install_dependencies(
         return Ok(Json(output));
     };
 
+    let venv_dir = input.root.join(&config.venv_name);
+
+    // `docker setup` only has manifests and lockfiles, so uv and Poetry install
+    // the third-party packages there, and the local ones once the sources are
+    // copied. pip can't skip them, so `scaffold_docker` stubs them instead
+    let docker_phase = match package_manager {
+        PythonPackageManager::Poetry | PythonPackageManager::Uv => {
+            get_docker_phase(&input.context.workspace_root)
+        }
+        _ => None,
+    };
+
+    // moon skips the install when its fingerprint matches the one that
+    // `docker setup` stored, so report the local packages as missing
+    output.installed = Some(
+        venv_has_packages(&venv_dir)?
+            && (docker_phase != Some(ScaffoldDockerPhase::Sources)
+                || venv_has_local_packages(&venv_dir)?
+                || !has_local_packages(&input.root)?),
+    );
+
     // `uv pip` installs with the pip toolchain's args (D1)
     let package_manager_id = match package_manager {
         PythonPackageManager::Pip | PythonPackageManager::UvPip => "pip",
@@ -410,10 +480,8 @@ pub fn install_dependencies(
         PythonPackageManager::Uv => "uv",
     };
 
-    let package_manager_config: SharedPackageManagerConfig = match &input.project {
-        Some(project) => load_project_toolchain_config(&project.id, package_manager_id)?,
-        None => load_toolchain_config(package_manager_id)?,
-    };
+    let package_manager_config: SharedPackageManagerConfig =
+        load_project_or_workspace_toolchain_config(input.project.as_ref(), package_manager_id)?;
 
     let mut command = match package_manager {
         PythonPackageManager::Pip | PythonPackageManager::UvPip => {
@@ -427,7 +495,7 @@ pub fn install_dependencies(
                 &input.root,
                 package_manager,
                 input.production,
-                &input.root.join(&config.venv_name),
+                &venv_dir,
                 &mut cmd.args,
             )? {
                 return Ok(Json(output));
@@ -482,6 +550,19 @@ pub fn install_dependencies(
             cmd
         }
     };
+
+    if docker_phase == Some(ScaffoldDockerPhase::Configs) {
+        let args: &[&str] = match package_manager {
+            PythonPackageManager::Uv => &["--no-install-local"],
+            _ => &["--no-root", "--no-directory"],
+        };
+
+        for arg in args {
+            if !has_arg(&package_manager_config.install_args, arg) {
+                command.args.push(arg.to_string());
+            }
+        }
+    }
 
     command.args.extend(package_manager_config.install_args);
 
@@ -572,16 +653,7 @@ fn append_pip_install_sources(
 /// in its `site-packages`. A venv gets the pip that ships with its Python, which
 /// can predate pip 25.1, and `setup_environment` creates it before the install.
 fn venv_pip_supports_groups(venv_dir: &VirtualPath) -> AnyResult<bool> {
-    // `Lib/site-packages` on Windows, and `lib/python3.X/site-packages` elsewhere
-    let mut site_packages_dirs = vec![venv_dir.join("Lib").join("site-packages").to_path_buf()];
-
-    for entry in fs::read_dir(venv_dir.join("lib"))? {
-        if entry.file_name().to_string_lossy().starts_with("python") {
-            site_packages_dirs.push(entry.path().join("site-packages"));
-        }
-    }
-
-    for dir in site_packages_dirs {
+    for dir in find_site_packages_dirs(venv_dir)? {
         for entry in fs::read_dir(&dir)? {
             if let Some(version) = parse_pip_dist_info_version(&entry.file_name().to_string_lossy())
             {
@@ -599,6 +671,64 @@ fn venv_pip_supports_groups(venv_dir: &VirtualPath) -> AnyResult<bool> {
     debug!("Skipping the dev group, as {venv_dir} has no pip");
 
     Ok(false)
+}
+
+/// Whether anything was installed into the venv, which `setup_environment`
+/// creates before the install, so it existing isn't enough.
+fn venv_has_packages(venv_dir: &VirtualPath) -> AnyResult<bool> {
+    for dir in find_site_packages_dirs(venv_dir)? {
+        for entry in fs::read_dir(&dir)? {
+            if is_installed_dist_info(&entry.file_name().to_string_lossy()) {
+                return Ok(true);
+            }
+        }
+    }
+
+    Ok(false)
+}
+
+/// Whether a local package, like the project or a workspace member, is installed
+/// into the venv, which installers record with a `dir_info` in its `.dist-info`'s
+/// `direct_url.json` (PEP 610).
+fn venv_has_local_packages(venv_dir: &VirtualPath) -> AnyResult<bool> {
+    for dir in find_site_packages_dirs(venv_dir)? {
+        for entry in fs::read_dir(&dir)? {
+            let direct_url = entry.path().join("direct_url.json");
+
+            if direct_url.exists() && fs::read_file(&direct_url)?.contains("\"dir_info\"") {
+                return Ok(true);
+            }
+        }
+    }
+
+    Ok(false)
+}
+
+/// Whether the root installs local packages: the project, when a backend builds
+/// it, or a uv workspace's members.
+fn has_local_packages(root: &VirtualPath) -> AnyResult<bool> {
+    let path = root.join("pyproject.toml");
+
+    if !path.exists() {
+        return Ok(false);
+    }
+
+    let manifest = PyProjectToml::load(path)?;
+
+    Ok(manifest.has_build_system() || manifest.is_uv_workspace())
+}
+
+fn find_site_packages_dirs(venv_dir: &VirtualPath) -> AnyResult<Vec<PathBuf>> {
+    // `Lib/site-packages` on Windows, and `lib/python3.X/site-packages` elsewhere
+    let mut dirs = vec![venv_dir.join("Lib").join("site-packages").to_path_buf()];
+
+    for entry in fs::read_dir(venv_dir.join("lib"))? {
+        if entry.file_name().to_string_lossy().starts_with("python") {
+            dirs.push(entry.path().join("site-packages"));
+        }
+    }
+
+    Ok(dirs)
 }
 
 /// Whether uv already checks or skips the lockfile, as it rejects `--locked`
@@ -642,12 +772,10 @@ pub fn parse_lock(Json(input): Json<ParseLockInput>) -> FnResult<Json<ParseLockO
         _ => Ok(()),
     };
 
-    // ADR-0008.8
-    if let Err(error) = result {
-        return Err(anyhow!("Failed to parse <file>{}</file>: {error}", input.path).into());
-    }
-
-    Ok(Json(output))
+    Ok(Json(skip_unparsable_file(
+        &input.path,
+        result.map(|_| output),
+    )?))
 }
 
 #[plugin_fn]
@@ -656,13 +784,16 @@ pub fn parse_manifest(
 ) -> FnResult<Json<ParseManifestOutput>> {
     let mut output = ParseManifestOutput::default();
 
-    match input.path.file_name().and_then(|name| name.to_str()) {
-        Some("pyproject.toml") => parse_pyproject_toml(&input.path, &mut output)?,
-        Some("requirements.in") => parse_requirements_in(&input.path, &mut output)?,
-        _ => {}
+    let result = match input.path.file_name().and_then(|name| name.to_str()) {
+        Some("pyproject.toml") => parse_pyproject_toml(&input.path, &mut output),
+        Some("requirements.in") => parse_requirements_in(&input.path, &mut output),
+        _ => Ok(()),
     };
 
-    Ok(Json(output))
+    Ok(Json(skip_unparsable_file(
+        &input.path,
+        result.map(|_| output),
+    )?))
 }
 
 #[plugin_fn]
@@ -691,10 +822,8 @@ pub fn setup_environment(
         ),
     };
 
-    let package_manager_config: SharedPackageManagerConfig = match &input.project {
-        Some(project) => load_project_toolchain_config(&project.id, package_manager_id)?,
-        None => load_toolchain_config(package_manager_id)?,
-    };
+    let package_manager_config: SharedPackageManagerConfig =
+        load_project_or_workspace_toolchain_config(input.project.as_ref(), package_manager_id)?;
 
     command.args.extend(package_manager_config.venv_args);
 
