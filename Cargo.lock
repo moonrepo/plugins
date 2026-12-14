@@ -4954,7 +4954,7 @@ dependencies = [
 
 [[package]]
 name = "python_uv_toolchain"
-version = "0.1.6"
+version = "1.0.0"
 dependencies = [
  "extism-pdk",
  "moon_config",
