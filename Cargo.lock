@@ -1716,7 +1716,7 @@ dependencies = [
 
 [[package]]
 name = "dotnet_toolchain"
-version = "0.0.1"
+version = "1.0.0"
 dependencies = [
  "dotnet_tool",
  "extism-pdk",
