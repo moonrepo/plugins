@@ -196,13 +196,11 @@ mod node_toolchain_tier2 {
     mod extend_task_command {
         use super::*;
 
-        // The guest converts virtual paths to real paths by joining the
-        // stripped virtual suffix onto the native host prefix with `/`, so on
-        // Windows the result is a mixed-separator string like
-        // `C:\...\sandbox/project/.moon`. Mirror that exactly, since args are
-        // compared as strings, not paths.
+        // Real paths in WASM use `/` on every host, so on Windows the result
+        // is like `C:/.../sandbox/project/.moon` (ADR-0010). Mirror that
+        // exactly, since args are compared as strings, not paths.
         fn expected_prof_dir(root: &std::path::Path) -> String {
-            format!("{}/project/.moon", root.display())
+            format!("{}/project/.moon", root.display()).replace('\\', "/")
         }
 
         #[tokio::test(flavor = "multi_thread")]

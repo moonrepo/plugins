@@ -455,6 +455,10 @@ fn convert_value_to_string_without_quotes(value: &JsonValue) -> String {
 fn migrate_options_to_args(options: &FxHashMap<String, JsonValue>) -> Vec<String> {
     let mut args = vec![];
 
+    // Sorted, as the map's order changes with the hasher's version
+    let mut options = options.iter().collect::<Vec<_>>();
+    options.sort_by_key(|(key, _)| *key);
+
     for (key, value) in options {
         if key == SPREAD || matches!(value, JsonValue::Null) {
             continue;

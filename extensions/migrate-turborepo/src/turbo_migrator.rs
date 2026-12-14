@@ -193,6 +193,10 @@ impl TurboMigrator {
     ) -> AnyResult<()> {
         // package.json script names to turbo tasks
         if let Some(pipeline) = turbo_json.tasks.or(turbo_json.pipeline) {
+            // Sorted, as the map's order changes with the hasher's version
+            let mut pipeline = pipeline.into_iter().collect::<Vec<_>>();
+            pipeline.sort_by(|a, d| a.0.cmp(&d.0));
+
             for (script, task) in pipeline {
                 let project_source;
                 let script_name;

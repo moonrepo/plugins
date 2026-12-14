@@ -23,6 +23,8 @@
 - Fixed `cache: false` not disabling the cache.
 - Fixed `fileset` inputs with `dependencies: true` being migrated as project inputs.
 - Fixed input kinds from newer Nx versions failing the migration. They're now skipped.
+- Fixed task `args` from `options` being in a different order on each update of the plugin's
+  dependencies. They're now sorted by option name.
 
 ## 1.0.5
 

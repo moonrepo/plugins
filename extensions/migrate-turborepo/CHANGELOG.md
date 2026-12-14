@@ -22,6 +22,8 @@
 - Fixed wildcard and negated `globalEnv` variables not being migrated as env globs.
 - Fixed values from newer Turborepo versions in `inputs`, `outputLogs`, `envMode` and `ui` failing
   the migration. They're now ignored.
+- Fixed tasks being migrated in a different order on each update of the plugin's dependencies,
+  like the `inheritedTasks.exclude` list. They're now migrated in name order.
 
 ## 1.0.5
 
