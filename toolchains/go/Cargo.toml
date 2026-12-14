@@ -1,6 +1,6 @@
 [package]
 name = "go_toolchain"
-version = "1.5.3"
+version = "2.0.0"
 edition = "2024"
 description = "Go toolchain WASM plugin for moon."
 authors = ["Miles Johnson"]
