@@ -4857,7 +4857,7 @@ dependencies = [
 
 [[package]]
 name = "python_pip_toolchain"
-version = "0.1.5"
+version = "1.0.0"
 dependencies = [
  "extism-pdk",
  "moon_config",
