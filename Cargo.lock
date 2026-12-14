@@ -5495,7 +5495,7 @@ dependencies = [
 
 [[package]]
 name = "rust_toolchain"
-version = "1.0.12"
+version = "2.0.0"
 dependencies = [
  "cargo-lock",
  "cargo_toml",
