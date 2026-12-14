@@ -1,6 +1,6 @@
 [package]
 name = "python_toolchain"
-version = "0.3.2"
+version = "1.0.0"
 edition = "2024"
 description = "Python toolchain WASM plugin for moon."
 authors = ["Miles Johnson"]
