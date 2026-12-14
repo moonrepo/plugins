@@ -426,7 +426,7 @@ dependencies = [
 
 [[package]]
 name = "bun_toolchain"
-version = "1.0.5"
+version = "2.0.0"
 dependencies = [
  "bun_tool",
  "extism-pdk",

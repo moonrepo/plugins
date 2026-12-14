@@ -1,6 +1,6 @@
 [package]
 name = "bun_toolchain"
-version = "1.0.5"
+version = "2.0.0"
 edition = "2024"
 description = "Bun toolchain WASM plugin for moon."
 authors = ["Miles Johnson"]
