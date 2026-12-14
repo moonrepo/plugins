@@ -1,6 +1,6 @@
 [package]
 name = "dotnet_toolchain"
-version = "0.1.0"
+version = "0.0.1"
 edition = "2024"
 description = ".NET toolchain WASM plugin for moon."
 authors = ["Wouter Tiben"]

@@ -4,23 +4,7 @@
 
 #### 🚀 Updates
 
-- A `packages.lock.json` that can't be parsed is now skipped with a warning, instead of failing
-  every task that hashes it.
 - Updated to support moon v3 release.
-- `Directory.Packages.props` versions are now inheritable dependencies, which moon v3 resolves
-  versionless `PackageReference`s from, instead of dependencies of a project at its root.
-- Implemented `locate_dependencies_roots`, which locates the dependencies root of every project in
-  one call, and lists each directory only once.
-
-#### 🐞 Fixes
-
-- Fixed `msbuildProperties` and the configured `version`'s SDK not applying when evaluating
-  `Directory.Packages.props`.
-
-## 0.1.0
-
-#### 🚀 Updates
-
 - Initial release of the .NET toolchain plugin.
   - Tier 1: project and task detection (`*.csproj`/`*.fsproj`/`*.vbproj`, `*.sln`/`*.slnx`,
     `global.json`, `Directory.Build.*`, `Directory.Packages.props`, `nuget.config`),
@@ -53,3 +37,14 @@
   workspaces where a conditional reference or package should resolve the way the code is
   actually built rather than under the SDK defaults. They apply to evaluation only, form
   part of the evaluation cache key, and are never passed to inferred task commands.
+- A `packages.lock.json` that can't be parsed is now skipped with a warning, instead of failing
+  every task that hashes it.
+- `Directory.Packages.props` versions are now inheritable dependencies, which moon v3 resolves
+  versionless `PackageReference`s from, instead of dependencies of a project at its root.
+- Implemented `locate_dependencies_roots`, which locates the dependencies root of every project in
+  one call, and lists each directory only once.
+
+#### 🐞 Fixes
+
+- Fixed `msbuildProperties` and the configured `version`'s SDK not applying when evaluating
+  `Directory.Packages.props`.
