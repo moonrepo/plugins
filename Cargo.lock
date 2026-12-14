@@ -3031,7 +3031,7 @@ dependencies = [
 
 [[package]]
 name = "javascript_toolchain"
-version = "1.3.2"
+version = "2.0.0"
 dependencies = [
  "deno_lockfile",
  "extism-pdk",
