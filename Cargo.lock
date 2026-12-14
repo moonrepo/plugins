@@ -1737,7 +1737,7 @@ dependencies = [
 
 [[package]]
 name = "download_extension"
-version = "1.0.4"
+version = "2.0.0"
 dependencies = [
  "extension_common",
  "extism-pdk",
