@@ -5,8 +5,8 @@ expression: "fs::read_to_string(sandbox.path().join(\"apps/web/moon.yml\")).unwr
 id: acme/web
 language: javascript
 project:
-  owner: team-web
   description: The web application
+  owner: team-web
 tasks:
   build:
     description: Builds the application

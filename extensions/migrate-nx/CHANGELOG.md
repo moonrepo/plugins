@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+#### 🐞 Fixes
+
+- Fixed project `metadata` being written in a different order on each run.
+
 ## 2.0.0
 
 #### 🚀 Updates

@@ -3580,9 +3580,9 @@ dependencies = [
 
 [[package]]
 name = "moon_config"
-version = "3.0.0"
+version = "3.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2b8256067f977f87d7eee8b4808cb6d8782cb36ea6541830a73f569b10e3cefa"
+checksum = "4880c006a2081cc05da58770353ddee1071f657a495d86d72938ce16347e8eba"
 dependencies = [
  "indexmap",
  "miette 7.6.0",
@@ -3634,9 +3634,9 @@ dependencies = [
 
 [[package]]
 name = "moon_pdk_api"
-version = "3.0.0"
+version = "3.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7a19e6ebcbb2e93605a46eecc1229341d80ee0db4cf33ee2081d853da301c7eb"
+checksum = "d2162218e71ce0bb5436bc8cf3fdcb80d25d2b3be7e333c74f12ba009b950314"
 dependencies = [
  "bitflags",
  "derive_setters",
@@ -3702,9 +3702,9 @@ dependencies = [
 
 [[package]]
 name = "moon_task"
-version = "3.0.0"
+version = "3.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "095b806b7f4eb40bb04ce0c75c477112eebd8773649b6da2b6a30418a30c5564"
+checksum = "3beef1cb317d314c23514e5a2c803cae51e69199bdbd28c0b2ab410487a78aaf"
 dependencies = [
  "miette 7.6.0",
  "moon_common",
@@ -6371,9 +6371,9 @@ dependencies = [
 
 [[package]]
 name = "starbase_styles"
-version = "0.6.10"
+version = "0.6.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c1d9c6af2edf0ed6c466c07c9d6b8188999eaa3b504e49008f7c927d4eb49960"
+checksum = "a366d2e1d296b3cd39392787caf5059a32fb050c2fb4a72aa68a6b188c03b2d3"
 dependencies = [
  "dirs 7.0.0",
  "owo-colors",
@@ -6383,9 +6383,9 @@ dependencies = [
 
 [[package]]
 name = "starbase_utils"
-version = "0.14.14"
+version = "0.14.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8ff97b2b5f7fb8aa1878151a8f9f5927dc79e1b193ea3f36073699acd8700ce3"
+checksum = "9b2a936065a75222ca2d4fc24ac11e489d75add9df9644bbdedb718aa889cea3"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -6409,7 +6409,7 @@ dependencies = [
  "tracing",
  "url",
  "wax",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]

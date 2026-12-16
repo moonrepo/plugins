@@ -28,9 +28,9 @@ winnow = "1.0.5"
 
 # moon
 moon_common = { version = "3.0.0" }
-moon_config = { version = "3.0.0" }
+moon_config = { version = "3.0.1" }
 moon_pdk = { version = "3.0.0" }
-moon_pdk_api = { version = "3.0.0" }
+moon_pdk_api = { version = "3.0.1" }
 moon_pdk_test_utils = { version = "3.0.0" }
 moon_project = { version = "3.0.0" }
 moon_target = { version = "4.0.0" }

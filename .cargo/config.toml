@@ -3,3 +3,8 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+
+# With debug assertions, proto aborts plugin calls after 5 minutes, which isn't
+# always enough for tests that compile a tool, like `cargo install`.
+[profile.dev.package.proto_core]
+debug-assertions = false

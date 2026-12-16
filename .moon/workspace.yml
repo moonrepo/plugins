@@ -48,18 +48,12 @@ projects:
   typescript-toolchain: toolchains/typescript
 
 cache:
-  unstable_sharedWorktreeCache: true
+  sharedWorktreeCache: true
 
 pipeline:
   logRunningCommand: true
 
-experiments:
-  asyncAffectedTracking: true
-  asyncGraphBuilding: true
-  nativeFileHashing: true
-  casOutputsCache: true
-
-unstable_daemon: true
+daemon: true
 
 remote:
   host: grpcs://cache.depot.dev
