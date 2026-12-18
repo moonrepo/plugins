@@ -3627,7 +3627,7 @@ mod javascript_toolchain_tier2 {
             let sandbox = create_empty_moon_sandbox();
             sandbox.create_file(
                 "package-lock.json",
-                r#"{"lockfileVersion": 4, "packages": {"node_modules/ms": {"version": "2.1.3"}}}"#,
+                r#"{"lockfileVersion": 3, "packages": {"node_modules/ms": "#,
             );
 
             let plugin = sandbox.create_toolchain("javascript").await;
@@ -3640,6 +3640,126 @@ mod javascript_toolchain_tier2 {
                 .await;
 
             assert!(output.dependencies.is_empty());
+        }
+
+        async fn parse_npm_lock(content: &str) -> BTreeMap<String, Vec<LockDependency>> {
+            let sandbox = create_empty_moon_sandbox();
+            sandbox.create_file("package-lock.json", content);
+
+            let plugin = sandbox.create_toolchain("javascript").await;
+
+            plugin
+                .parse_lock(ParseLockInput {
+                    path: VirtualPath::new(sandbox.path().join("package-lock.json")),
+                    ..Default::default()
+                })
+                .await
+                .dependencies
+        }
+
+        fn locked(versions: &[&str]) -> Vec<LockDependency> {
+            versions
+                .iter()
+                .map(|version| LockDependency {
+                    version: Some(VersionSpec::parse(version).unwrap()),
+                    ..Default::default()
+                })
+                .collect()
+        }
+
+        // npm 12 leaves out the top-level `name`
+        #[tokio::test(flavor = "multi_thread")]
+        async fn parses_npm_without_a_name() {
+            let deps = parse_npm_lock(
+                r#"{"lockfileVersion": 4, "packages": {"node_modules/ms": {"version": "2.1.3"}}}"#,
+            )
+            .await;
+
+            assert_eq!(
+                deps,
+                BTreeMap::from_iter([("ms".into(), locked(&["2.1.3"]))])
+            );
+        }
+
+        // Manifests declare the alias, not the package's real name
+        #[tokio::test(flavor = "multi_thread")]
+        async fn parses_npm_aliases() {
+            let deps = parse_npm_lock(
+                r#"{
+  "lockfileVersion": 3,
+  "packages": {
+    "node_modules/@scope/alias": { "name": "is-odd", "version": "3.0.1" },
+    "node_modules/alias": { "name": "is-number", "version": "7.0.0" }
+  }
+}"#,
+            )
+            .await;
+
+            assert_eq!(
+                deps,
+                BTreeMap::from_iter([
+                    ("@scope/alias".into(), locked(&["3.0.1"])),
+                    ("alias".into(), locked(&["7.0.0"])),
+                ])
+            );
+        }
+
+        // moon uses the first version that satisfies a range
+        #[tokio::test(flavor = "multi_thread")]
+        async fn parses_npm_hoisted_before_nested() {
+            for content in [
+                r#"{
+  "lockfileVersion": 3,
+  "packages": {
+    "apps/app/node_modules/b": { "version": "3.0.0" },
+    "node_modules/a": { "version": "1.0.0" },
+    "node_modules/a/node_modules/b": { "version": "1.0.0" },
+    "node_modules/b": { "version": "2.0.0" }
+  }
+}"#,
+                r#"{
+  "lockfileVersion": 1,
+  "dependencies": {
+    "a": {
+      "version": "1.0.0",
+      "dependencies": {
+        "b": { "version": "3.0.0", "dependencies": { "b": { "version": "1.0.0" } } }
+      }
+    },
+    "b": { "version": "2.0.0" }
+  }
+}"#,
+            ] {
+                let deps = parse_npm_lock(content).await;
+
+                assert_eq!(
+                    deps,
+                    BTreeMap::from_iter([
+                        ("a".into(), locked(&["1.0.0"])),
+                        ("b".into(), locked(&["2.0.0", "3.0.0", "1.0.0"])),
+                    ])
+                );
+            }
+        }
+
+        #[tokio::test(flavor = "multi_thread")]
+        async fn skips_the_npm_root_package() {
+            let deps = parse_npm_lock(
+                r#"{
+  "name": "root",
+  "lockfileVersion": 3,
+  "packages": {
+    "": { "name": "root", "version": "1.0.0" },
+    "node_modules/ms": { "version": "2.1.3" }
+  }
+}"#,
+            )
+            .await;
+
+            assert_eq!(
+                deps,
+                BTreeMap::from_iter([("ms".into(), locked(&["2.1.3"]))])
+            );
         }
 
         fn create_lockfile_sandbox(pm: &str) -> MoonWasmSandbox {

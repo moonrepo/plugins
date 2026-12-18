@@ -3043,7 +3043,7 @@ dependencies = [
  "moon_pdk_test_utils",
  "moon_target",
  "nodejs_package_json",
- "package-lock-json-parser",
+ "npm_ecosystem",
  "rustc-hash",
  "schematic",
  "serde",
@@ -3124,6 +3124,18 @@ dependencies = [
  "cfg-if",
  "futures-util",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "js_ecosystem"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6cfefe3faa4b6c30785bd7b1e6d3c38f57234b996532a4d99b7cb0fd7004d1fb"
+dependencies = [
+ "indexmap",
+ "rustc-hash",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -3595,7 +3607,7 @@ dependencies = [
  "serde",
  "serde_json",
  "starbase_utils",
- "version_spec 0.13.1",
+ "version_spec",
  "warpgate_api",
 ]
 
@@ -3857,17 +3869,17 @@ dependencies = [
 
 [[package]]
 name = "nodejs_package_json"
-version = "0.5.0"
+version = "0.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "39a5dd9216ca01ff1992a4716f89ef0e823031ea382db0d92f425218953d2222"
+checksum = "00084c2b7ba1d784cc81c6774c297c45614ed70632b4b1d78e0c2d70b4f39d50"
 dependencies = [
- "indexmap",
+ "js_ecosystem",
  "regex",
  "rustc-hash",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
- "version_spec 0.12.0",
+ "version_spec",
 ]
 
 [[package]]
@@ -3918,6 +3930,19 @@ dependencies = [
  "starbase_sandbox",
  "starbase_utils",
  "tokio",
+]
+
+[[package]]
+name = "npm_ecosystem"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d90dcc1095d5aaf2a67fd835a04fc995a25d9c614b8b3271163e3a50c6c13d75"
+dependencies = [
+ "js_ecosystem",
+ "nodejs_package_json",
+ "rustc-hash",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -4253,18 +4278,6 @@ dependencies = [
  "primeorder",
  "rand_core 0.6.4",
  "sha2 0.10.9",
-]
-
-[[package]]
-name = "package-lock-json-parser"
-version = "0.4.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8707d34f4a67f9c733970b8afc7b82d8623bc0746ff17b460aa6f2ea5ef487d3"
-dependencies = [
- "serde",
- "serde_json",
- "thiserror 1.0.69",
- "tracing",
 ]
 
 [[package]]
@@ -4751,7 +4764,7 @@ dependencies = [
  "tracing",
  "url",
  "uuid",
- "version_spec 0.13.1",
+ "version_spec",
  "warpgate",
 ]
 
@@ -4781,7 +4794,7 @@ dependencies = [
  "serde_json",
  "system_env 0.12.1",
  "thiserror 2.0.21",
- "version_spec 0.13.1",
+ "version_spec",
  "warpgate_api",
 ]
 
@@ -5526,9 +5539,9 @@ checksum = "b74b56ffa8bb2830709a538c2cbcae9aa062db0d2a42563bfb09bdaae44020eb"
 
 [[package]]
 name = "rustc-hash"
-version = "2.1.4"
+version = "2.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ca420ddf5554e546a707e0ecb8bd311d505ee00b40982a7064b8bdc48aa59336"
+checksum = "2af34bff64b5830c0d8e220b4e63492bc310b6abc7a97cd7dd4e28899b98ffbf"
 
 [[package]]
 name = "rustc_version"
@@ -6342,9 +6355,9 @@ dependencies = [
 
 [[package]]
 name = "starbase_sandbox"
-version = "0.12.1"
+version = "0.12.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b34a6327baad5d2257afc93165b519fc38d811b135f44ef8a0f7f73fe28cbf3f"
+checksum = "63877089d204d24ed0b3eff1ac1ba0de803c509105b3648539ab3673bdda74bd"
 dependencies = [
  "assert_cmd",
  "assert_fs",
@@ -7053,9 +7066,9 @@ dependencies = [
 
 [[package]]
 name = "typescript_tsconfig_json"
-version = "0.6.0"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c4313d14da57ad0c7ed7917c35872b55d7cd5f4e38ed54f76f699c5d08f28a77"
+checksum = "862a20dc75db5f2562c5fa7f039a84aac496ba3b11afb1915eb8ac71ba182d8a"
 dependencies = [
  "clean-path",
  "indexmap",
@@ -7268,23 +7281,9 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "version_spec"
-version = "0.12.0"
+version = "0.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "71ba8417c6a64906d42c22deb23b015888aa55419a7b300bf1cfb2e72e1a5e79"
-dependencies = [
- "compact_str 0.10.0",
- "pest",
- "pest_derive",
- "regex",
- "serde",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "version_spec"
-version = "0.13.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ac1080c6230a2ed1f2c68cf75b09153bc092f681e6d5f7ae500577457e183e34"
+checksum = "57075de6a2e1c5f19e835e9c650baf3e088ab3cfb6ba084c8fa28a83d4a615f3"
 dependencies = [
  "compact_str 0.10.0",
  "pest",

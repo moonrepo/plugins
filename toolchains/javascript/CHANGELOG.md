@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+#### 🐞 Fixes
+
+- Fixed npm 12's `package-lock.json` without a `name` being skipped. Its locked versions are now part
+  of task hashes.
+
 ## 2.0.0
 
 #### 🚀 Updates

@@ -1,78 +1,95 @@
-use super::parse_version_spec;
-use moon_pdk_api::{AnyResult, LockDependency, ParseLockOutput, VirtualPath};
-use package_lock_json_parser::{PackageLockJson, V1Dependency, parse};
-use starbase_utils::fs;
-use std::collections::HashMap;
+use moon_pdk_api::{
+    AnyResult, LockDependency, ParseLockOutput, UnresolvedVersionSpec, VersionSpec, VirtualPath,
+};
+use npm_ecosystem::{PackageLockDependenciesMap, PackageLockJson, VersionProtocol};
+use starbase_utils::json::{self, JsonValue};
 
-fn parse_v1(lock: PackageLockJson, output: &mut ParseLockOutput) -> AnyResult<()> {
-    fn add_deps(
-        deps: HashMap<String, V1Dependency>,
-        output: &mut ParseLockOutput,
-    ) -> AnyResult<()> {
-        for (name, dep) in deps {
-            if let Some(nested_deps) = dep.dependencies {
-                add_deps(nested_deps, output)?;
+fn update_lock_dep_with_version(version: VersionProtocol, dep: &mut LockDependency) {
+    match version {
+        VersionProtocol::Range(range) => {
+            dep.req = Some(UnresolvedVersionSpec::Range(range));
+        }
+        VersionProtocol::Requirement(req) => {
+            dep.req = Some(UnresolvedVersionSpec::Requirement(req));
+        }
+        VersionProtocol::Version(ver) => {
+            dep.version = Some(VersionSpec::Version(ver));
+        }
+        other => {
+            dep.meta = Some(other.to_string());
+        }
+    };
+}
+
+pub fn parse_package_lock_json(path: &VirtualPath, output: &mut ParseLockOutput) -> AnyResult<()> {
+    let content: JsonValue = json::read_file(path)?;
+    let lock = PackageLockJson::from_value(content)?;
+
+    // >= v2
+    if let Some(packages) = lock.packages {
+        // moon uses the first version that satisfies a range,
+        // so hoisted packages must come before nested ones
+        let mut packages = packages.into_iter().collect::<Vec<_>>();
+        packages.sort_by_key(|(path, _)| path.rfind("node_modules/") != Some(0));
+
+        for (path, pkg) in packages {
+            // The root package has no path, and linked packages have no version or data
+            if path.is_empty() || pkg.link.unwrap_or_default() {
+                continue;
             }
 
-            let version = parse_version_spec(&name, dep.version);
+            let name = match path.rsplit_once("node_modules/") {
+                // Extract "b" from "node_modules/a/node_modules/b", and ignore the
+                // package's name, as manifests declare an alias and not its real name
+                Some((_, name)) => name.to_owned(),
+                // Workspace packages use the file path as the key
+                None => pkg.name.unwrap_or(path),
+            };
 
             output
                 .dependencies
                 .entry(name)
                 .or_default()
                 .push(LockDependency {
-                    version,
-                    hash: dep.integrity,
+                    hash: pkg.integrity,
+                    version: pkg.version.map(VersionSpec::Version),
                     ..Default::default()
                 });
         }
-
-        Ok(())
     }
+    // <= v1
+    else if let Some(dependencies) = lock.dependencies {
+        fn add_deps(
+            deps: PackageLockDependenciesMap,
+            output: &mut ParseLockOutput,
+        ) -> AnyResult<()> {
+            let mut nested_deps = vec![];
 
-    if let Some(dependencies) = lock.dependencies {
-        add_deps(dependencies, output)?;
-    }
+            for (name, dep) in deps {
+                nested_deps.extend(dep.dependencies);
 
-    Ok(())
-}
+                let mut entry = LockDependency {
+                    hash: dep.integrity,
+                    ..Default::default()
+                };
 
-fn parse_v2_up(lock: PackageLockJson, output: &mut ParseLockOutput) -> AnyResult<()> {
-    let Some(packages) = lock.packages else {
-        return Ok(());
-    };
+                if let Some(version) = dep.version {
+                    update_lock_dep_with_version(version, &mut entry);
+                }
 
-    for (name, package) in packages {
-        // Root package
-        if name.is_empty() {
-            continue;
+                output.dependencies.entry(name).or_default().push(entry);
+            }
+
+            // After the hoisted packages, like above
+            for deps in nested_deps {
+                add_deps(deps, output)?;
+            }
+
+            Ok(())
         }
 
-        let name = name.strip_prefix("workspaces/").unwrap_or(&name);
-
-        output
-            .dependencies
-            .entry(name.to_string())
-            .or_default()
-            .push(LockDependency {
-                version: parse_version_spec(name, package.version),
-                hash: package.integrity,
-                ..Default::default()
-            });
+        add_deps(dependencies, output)?;
     }
-
-    Ok(())
-}
-
-pub fn parse_package_lock_json(path: &VirtualPath, output: &mut ParseLockOutput) -> AnyResult<()> {
-    let content = fs::read_file(path)?;
-    let lock = parse(&content)?;
-
-    // ADR-0008.9: Parse newer lockfile versions with the newest format we support
-    match lock.lockfile_version {
-        1 => parse_v1(lock, output)?,
-        _ => parse_v2_up(lock, output)?,
-    };
 
     Ok(())
 }
