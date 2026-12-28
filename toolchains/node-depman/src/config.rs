@@ -4,7 +4,6 @@ use schematic::Config;
 
 config_struct!(
     /// Configures and enables the npm toolchain.
-    /// Docs: https://moonrepo.dev/docs/config/toolchain#npm
     #[derive(Config)]
     pub struct NpmToolchainConfig {
         /// List of arguments to append to `npm install`, `npm ci` and `npm dedupe`
@@ -18,7 +17,6 @@ config_struct!(
 
 config_struct!(
     /// Configures and enables the Nub toolchain.
-    /// Docs: https://moonrepo.dev/docs/config/toolchain#unstable_nub
     #[derive(Config)]
     pub struct NubToolchainConfig {
         /// List of arguments to append to `nub install` commands.
@@ -32,7 +30,6 @@ config_struct!(
 
 config_struct!(
     /// Configures and enables the pnpm toolchain.
-    /// Docs: https://moonrepo.dev/docs/config/toolchain#pnpm
     #[derive(Config)]
     pub struct PnpmToolchainConfig {
         /// List of arguments to append to `pnpm install` commands.
@@ -48,7 +45,6 @@ config_struct!(
 
 config_struct!(
     /// Configures and enables the Yarn toolchain.
-    /// Docs: https://moonrepo.dev/docs/config/toolchain#yarn
     #[derive(Config)]
     pub struct YarnToolchainConfig {
         /// List of arguments to append to `yarn install` commands.

@@ -27,8 +27,7 @@ pub fn initialize_toolchain(
     Json(_): Json<InitializeToolchainInput>,
 ) -> FnResult<Json<InitializeToolchainOutput>> {
     Ok(Json(InitializeToolchainOutput {
-        config_url: Some("https://moonrepo.dev/docs/guides/javascript/node-handbook".into()),
-        docs_url: Some("https://moonrepo.dev/docs/config/toolchain#node".into()),
+        docs_url: Some("https://titon.dev/moon/docs/toolchains/javascript/node".into()),
         prompts: vec![SettingPrompt::new(
             "syncVersionManagerConfig",
             "Sync <property>version</property> to a version manager config?",

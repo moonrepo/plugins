@@ -62,9 +62,8 @@ pub fn initialize_toolchain(
     Json(_): Json<InitializeToolchainInput>,
 ) -> FnResult<Json<InitializeToolchainOutput>> {
     Ok(Json(InitializeToolchainOutput {
-        config_url: Some("https://moonrepo.dev/docs/guides/javascript/node-handbook".into()),
         docs_url: Some(format!(
-            "https://moonrepo.dev/docs/config/toolchain#{}",
+            "https://titon.dev/moon/docs/toolchains/javascript/{}",
             get_plugin_id()?
         )),
         ..Default::default()

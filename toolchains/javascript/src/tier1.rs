@@ -108,8 +108,7 @@ pub fn initialize_toolchain(
     Json(input): Json<InitializeToolchainInput>,
 ) -> FnResult<Json<InitializeToolchainOutput>> {
     let mut output = InitializeToolchainOutput {
-        config_url: Some("https://moonrepo.dev/docs/guides/javascript/node-handbook".into()),
-        docs_url: Some("https://moonrepo.dev/docs/config/toolchain#javascript".into()),
+        docs_url: Some("https://titon.dev/moon/docs/toolchains/javascript".into()),
         ..Default::default()
     };
 

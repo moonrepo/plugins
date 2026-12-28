@@ -1,6 +1,6 @@
 # Cargo plugin
 
-[Cargo](https://doc.rust-lang.org/cargo/) backend WASM plugin for [proto](https://github.com/moonrepo/proto), that will install CLIs from [crates.io](https://crates.io/).
+[Cargo](https://doc.rust-lang.org/cargo/) backend WASM plugin for [proto](https://github.com/titon/proto), that will install CLIs from [crates.io](https://crates.io/).
 
 ## Installation
 
@@ -8,7 +8,7 @@ This plugin is built-in to proto, but if you want to override it with an explici
 
 ```toml
 [plugins.backends]
-cargo = "https://github.com/moonrepo/plugins/releases/download/cargo_backend-vX.Y.Z/cargo_backend.wasm"
+cargo = "https://github.com/titon/plugins/releases/download/cargo_backend-vX.Y.Z/cargo_backend.wasm"
 ```
 
 ## Configuration

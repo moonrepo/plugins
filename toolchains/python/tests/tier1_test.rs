@@ -105,16 +105,6 @@ mod python_toolchain_tier1 {
         }
 
         #[tokio::test(flavor = "multi_thread")]
-        async fn points_to_the_config_docs() {
-            let output = detect(&[]).await;
-
-            assert_eq!(
-                output.config_url.as_deref(),
-                Some("https://moonrepo.dev/docs/config/toolchain#python")
-            );
-        }
-
-        #[tokio::test(flavor = "multi_thread")]
         async fn includes_poetry_as_prompt_option() {
             let sandbox = create_empty_moon_sandbox();
             let plugin = sandbox.create_toolchain("python").await;

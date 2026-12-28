@@ -5,7 +5,6 @@ use schematic::Config;
 
 config_struct!(
     /// Configures and enables the Deno toolchain.
-    /// Docs: https://moonrepo.dev/docs/config/toolchain#deno
     #[derive(Config)]
     pub struct DenoToolchainConfig {
         /// List of global binaries to install into the environment using

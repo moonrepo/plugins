@@ -49,8 +49,7 @@ pub fn initialize_toolchain(
     Json(_): Json<InitializeToolchainInput>,
 ) -> FnResult<Json<InitializeToolchainOutput>> {
     Ok(Json(InitializeToolchainOutput {
-        config_url: Some("https://moonrepo.dev/docs/config/toolchain#go".into()),
-        docs_url: None,
+        docs_url: Some("https://titon.dev/moon/docs/toolchains/go".into()),
         prompts: vec![
             SettingPrompt::new(
                 "workspaces",

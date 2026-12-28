@@ -22,7 +22,6 @@ derive_enum!(
 
 config_struct!(
     /// Configures and enables the Node.js toolchain.
-    /// Docs: https://moonrepo.dev/docs/config/toolchain#node
     #[derive(Config)]
     pub struct NodeToolchainConfig {
         /// List of arguments to pass to all `node` executions, when configured as a

@@ -1,6 +1,6 @@
 # Schema-based plugin
 
-A WASM plugin that powers [proto](https://github.com/moonrepo/proto)'s [TOML plugin](https://moonrepo.dev/docs/proto/toml-plugin) pattern. This plugin is responsible for parsing the TOML schema file and providing the necessary information to proto by implementing the applicable WASM functions.
+A WASM plugin that powers [proto](https://github.com/moonrepo/proto)'s [TOML/JSON/YAML plugin](https://titon.dev/proto/docs/advanced/schema-plugin) pattern. This plugin is responsible for parsing the TOML schema file and providing the necessary information to proto by implementing the applicable WASM functions.
 
 ## Installation
 
@@ -34,4 +34,4 @@ proto install moon-test
 proto versions moon-test
 ```
 
-> Since this plugin requires an external schema file, its testing uses moon: https://moonrepo.dev/docs/install#proto
+> Since this plugin requires an external schema file, its testing uses moon: https://titon.dev/proto
