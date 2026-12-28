@@ -12,7 +12,7 @@ download_name = "tool.tar.gz"
 
 # Tagged as `v1.2.3`
 [resolve]
-git_url = "https://github.com/moonrepo/moon"
+git_url = "https://github.com/titon/moon"
 
 # Releases before 1.0 were tagged as `@moonrepo/cli@0.1.2`
 [[overrides]]

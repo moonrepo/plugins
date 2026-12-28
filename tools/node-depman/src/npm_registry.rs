@@ -16,7 +16,7 @@ pub fn parse_registry_response(res_text: String, is_yarn: bool) -> Result<Regist
         return Ok(json::from_str(&res_text)?);
     }
 
-    // https://github.com/moonrepo/proto/issues/257
+    // https://github.com/titon/proto/issues/257
     let pattern = regex::bytes::Regex::new("[\u{0000}-\u{001F}]+").unwrap();
     let body = res_text.as_bytes();
 

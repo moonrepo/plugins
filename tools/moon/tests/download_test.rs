@@ -51,10 +51,10 @@ mod moon_tool {
                 archive_prefix: Some("moon_cli-aarch64-unknown-linux-gnu".into()),
                 checksum_name: Some("moon_cli-aarch64-unknown-linux-gnu.tar.xz.sha256".into()),
                 checksum_url: Some(
-                    "https://github.com/moonrepo/moon/releases/download/v2.0.0/moon_cli-aarch64-unknown-linux-gnu.tar.xz.sha256".into()
+                    "https://github.com/titon/moon/releases/download/v2.0.0/moon_cli-aarch64-unknown-linux-gnu.tar.xz.sha256".into()
                 ),
                 download_name: Some("moon_cli-aarch64-unknown-linux-gnu.tar.xz".into()),
-                download_url: "https://github.com/moonrepo/moon/releases/download/v2.0.0/moon_cli-aarch64-unknown-linux-gnu.tar.xz".into(),
+                download_url: "https://github.com/titon/moon/releases/download/v2.0.0/moon_cli-aarch64-unknown-linux-gnu.tar.xz".into(),
                 ..Default::default()
             }
         );
@@ -82,7 +82,7 @@ mod moon_tool {
             DownloadPrebuiltOutput {
                 download_name: Some("moon-aarch64-unknown-linux-gnu".into()),
                 download_url:
-                    "https://github.com/moonrepo/moon/releases/download/v1.41.0/moon-aarch64-unknown-linux-gnu".into(),
+                    "https://github.com/titon/moon/releases/download/v1.41.0/moon-aarch64-unknown-linux-gnu".into(),
                 ..Default::default()
             }
         );
@@ -110,7 +110,7 @@ mod moon_tool {
             DownloadPrebuiltOutput {
                 download_name: Some("moon-x86_64-unknown-linux-gnu".into()),
                 download_url:
-                    "https://github.com/moonrepo/moon/releases/download/v1.2.0/moon-x86_64-unknown-linux-gnu".into(),
+                    "https://github.com/titon/moon/releases/download/v1.2.0/moon-x86_64-unknown-linux-gnu".into(),
                 ..Default::default()
             }
         );
@@ -139,10 +139,10 @@ mod moon_tool {
                 archive_prefix: Some("moon_cli-aarch64-apple-darwin".into()),
                 checksum_name: Some("moon_cli-aarch64-apple-darwin.tar.xz.sha256".into()),
                 checksum_url: Some(
-                    "https://github.com/moonrepo/moon/releases/download/v2.0.0/moon_cli-aarch64-apple-darwin.tar.xz.sha256".into()
+                    "https://github.com/titon/moon/releases/download/v2.0.0/moon_cli-aarch64-apple-darwin.tar.xz.sha256".into()
                 ),
                 download_name: Some("moon_cli-aarch64-apple-darwin.tar.xz".into()),
-                download_url: "https://github.com/moonrepo/moon/releases/download/v2.0.0/moon_cli-aarch64-apple-darwin.tar.xz".into(),
+                download_url: "https://github.com/titon/moon/releases/download/v2.0.0/moon_cli-aarch64-apple-darwin.tar.xz".into(),
                 ..Default::default()
             }
         );
@@ -168,7 +168,7 @@ mod moon_tool {
                 })
                 .await
                 .download_url,
-            "https://github.com/moonrepo/moon/releases/download/v2.2.0/moon_cli-x86_64-apple-darwin.tar.xz"
+            "https://github.com/titon/moon/releases/download/v2.2.0/moon_cli-x86_64-apple-darwin.tar.xz"
         );
     }
 
@@ -214,7 +214,7 @@ mod moon_tool {
                 .await,
             DownloadPrebuiltOutput {
                 download_name: Some("moon-aarch64-apple-darwin".into()),
-                download_url: "https://github.com/moonrepo/moon/releases/download/v1.2.0/moon-aarch64-apple-darwin"
+                download_url: "https://github.com/titon/moon/releases/download/v1.2.0/moon-aarch64-apple-darwin"
                     .into(),
                 ..Default::default()
             }
@@ -242,7 +242,7 @@ mod moon_tool {
                 .await,
             DownloadPrebuiltOutput {
                 download_name: Some("moon-x86_64-apple-darwin".into()),
-                download_url: "https://github.com/moonrepo/moon/releases/download/v1.2.0/moon-x86_64-apple-darwin"
+                download_url: "https://github.com/titon/moon/releases/download/v1.2.0/moon-x86_64-apple-darwin"
                     .into(),
                 ..Default::default()
             }
@@ -271,10 +271,10 @@ mod moon_tool {
             DownloadPrebuiltOutput {
                 checksum_name: Some("moon_cli-x86_64-pc-windows-msvc.zip.sha256".into()),
                 checksum_url: Some(
-                    "https://github.com/moonrepo/moon/releases/download/v2.0.0/moon_cli-x86_64-pc-windows-msvc.zip.sha256".into()
+                    "https://github.com/titon/moon/releases/download/v2.0.0/moon_cli-x86_64-pc-windows-msvc.zip.sha256".into()
                 ),
                 download_name: Some("moon_cli-x86_64-pc-windows-msvc.zip".into()),
-                download_url: "https://github.com/moonrepo/moon/releases/download/v2.0.0/moon_cli-x86_64-pc-windows-msvc.zip".into(),
+                download_url: "https://github.com/titon/moon/releases/download/v2.0.0/moon_cli-x86_64-pc-windows-msvc.zip".into(),
                 ..Default::default()
             }
         );
@@ -302,7 +302,7 @@ mod moon_tool {
                 .await,
             DownloadPrebuiltOutput {
                 download_name: Some("moon-aarch64-pc-windows-msvc.exe".into()),
-                download_url: "https://github.com/moonrepo/moon/releases/download/v1.2.0/moon-aarch64-pc-windows-msvc.exe"
+                download_url: "https://github.com/titon/moon/releases/download/v1.2.0/moon-aarch64-pc-windows-msvc.exe"
                     .into(),
                 ..Default::default()
             }
@@ -330,7 +330,7 @@ mod moon_tool {
                 .await,
             DownloadPrebuiltOutput {
                 download_name: Some("moon-x86_64-pc-windows-msvc.exe".into()),
-                download_url: "https://github.com/moonrepo/moon/releases/download/v1.2.0/moon-x86_64-pc-windows-msvc.exe"
+                download_url: "https://github.com/titon/moon/releases/download/v1.2.0/moon-x86_64-pc-windows-msvc.exe"
                     .into(),
                 ..Default::default()
             }

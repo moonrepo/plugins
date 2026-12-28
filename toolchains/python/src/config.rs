@@ -16,7 +16,6 @@ derive_enum!(
 
 config_struct!(
     /// Configures and enables the Python toolchain.
-    /// Docs: https://moonrepo.dev/docs/config/toolchain#python
     #[derive(Config)]
     pub struct PythonToolchainConfig {
         /// The package manager to use for installing dependencies,

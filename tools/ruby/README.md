@@ -1,6 +1,6 @@
 # Ruby plugin
 
-Ruby WASM plugin for [proto](https://github.com/moonrepo/proto).
+Ruby WASM plugin for [proto](https://github.com/titon/proto).
 
 ## Installation
 
@@ -12,7 +12,7 @@ This plugin is built-in to proto, but if you want to override it with an explici
 
 ```toml
 [plugins.tools]
-ruby = "https://github.com/moonrepo/plugins/releases/download/ruby_tool-vX.Y.Z/ruby_tool.wasm"
+ruby = "https://github.com/titon/plugins/releases/download/ruby_tool-vX.Y.Z/ruby_tool.wasm"
 ```
 
 ## Configuration

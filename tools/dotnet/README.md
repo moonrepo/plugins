@@ -1,6 +1,6 @@
 # .NET plugin
 
-[.NET](https://dotnet.microsoft.com/) WASM plugin for [proto](https://github.com/moonrepo/proto).
+[.NET](https://dotnet.microsoft.com/) WASM plugin for [proto](https://github.com/titon/proto).
 
 Installs .NET SDKs from Microsoft's published archives. Requires proto v0.60 or newer.
 
@@ -10,7 +10,7 @@ This plugin is not built-in to proto. Add it to `.prototools`.
 
 ```toml
 [plugins.tools]
-dotnet = "https://github.com/moonrepo/plugins/releases/download/dotnet_tool-vX.Y.Z/dotnet_tool.wasm"
+dotnet = "https://github.com/titon/plugins/releases/download/dotnet_tool-vX.Y.Z/dotnet_tool.wasm"
 ```
 
 ```shell

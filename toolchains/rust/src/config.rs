@@ -4,7 +4,6 @@ use schematic::Config;
 
 config_struct!(
     /// Configures and enables the Rust toolchain.
-    /// Docs: https://moonrepo.dev/docs/config/toolchain#rust
     #[derive(Config)]
     pub struct RustToolchainConfig {
         /// When `version` is defined, syncs the version as a constraint to

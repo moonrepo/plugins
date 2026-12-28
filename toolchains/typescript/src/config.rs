@@ -3,7 +3,6 @@ use schematic::Schematic;
 
 config_struct!(
     /// Configures and enables the TypeScript toolchain.
-    /// Docs: https://moonrepo.dev/docs/config/toolchain#typescript
     #[derive(Schematic)]
     pub struct TypeScriptToolchainConfig {
         /// When `syncProjectReferences` is enabled, will create a `tsconfig.json`

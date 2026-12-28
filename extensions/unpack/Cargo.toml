@@ -5,8 +5,8 @@ edition = "2024"
 description = "moon extension WASM plugin for unpacking archive files (tar, zip, etc.)."
 authors = ["Miles Johnson"]
 license = "MIT"
-repository = "https://github.com/moonrepo/plugins"
-documentation = "https://github.com/moonrepo/plugins/tree/master/extensions/unpack"
+repository = "https://github.com/titon/plugins"
+documentation = "https://titon.dev/moon/docs/extensions/unpack"
 publish = false
 
 [lib]

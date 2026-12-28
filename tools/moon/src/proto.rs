@@ -28,7 +28,7 @@ pub fn register_tool(Json(_): Json<RegisterToolInput>) -> FnResult<Json<Register
 
 #[plugin_fn]
 pub fn load_versions(Json(_): Json<LoadVersionsInput>) -> FnResult<Json<LoadVersionsOutput>> {
-    let tags = load_git_tags("https://github.com/moonrepo/moon")?
+    let tags = load_git_tags("https://github.com/titon/moon")?
         .into_iter()
         .filter_map(|tag| tag.strip_prefix('v').map(|tag| tag.to_owned()))
         .collect::<Vec<_>>();
@@ -97,7 +97,7 @@ pub fn build_instructions(
 
     let output = BuildInstructionsOutput {
         source: Some(SourceLocation::Archive(ArchiveSource {
-            url: format!("https://github.com/moonrepo/moon/archive/refs/tags/v{version}.tar.gz"),
+            url: format!("https://github.com/titon/moon/archive/refs/tags/v{version}.tar.gz"),
             prefix: Some(format!("moon-{version}")),
         })),
         requirements: vec![BuildRequirement::CommandExistsOnPath("cargo".into())],
@@ -158,7 +158,7 @@ pub fn download_prebuilt(
         }));
     }
 
-    let base_url = format!("https://github.com/moonrepo/moon/releases/download/v{version}");
+    let base_url = format!("https://github.com/titon/moon/releases/download/v{version}");
 
     let target = match env.os {
         HostOS::Linux => format!("{arch}-unknown-linux-{}", env.libc),

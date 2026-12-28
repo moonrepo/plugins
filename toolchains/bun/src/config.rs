@@ -4,7 +4,6 @@ use schematic::Config;
 
 config_struct!(
     /// Configures and enables the Bun toolchain.
-    /// Docs: https://moonrepo.dev/docs/config/toolchain#bun
     #[derive(Config)]
     pub struct BunToolchainConfig {
         /// List of arguments to pass to all `bun` executions, when configured as a

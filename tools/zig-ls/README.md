@@ -1,6 +1,6 @@
 # ZLS plugin
 
-[ZLS](https://zigtools.org/zls/) (Zig Language Server) WASM plugin for [proto](https://github.com/moonrepo/proto).
+[ZLS](https://zigtools.org/zls/) (Zig Language Server) WASM plugin for [proto](https://github.com/titon/proto).
 
 Supports official prebuilt ZLS archives for Linux, macOS, and Windows. Requires proto v0.61 or newer.
 
@@ -14,7 +14,7 @@ This plugin is built-in to proto, but if you want to override it with an explici
 
 ```toml
 [plugins.tools]
-zls = "https://github.com/moonrepo/plugins/releases/download/zig_ls_tool-vX.Y.Z/zig_ls_tool.wasm"
+zls = "https://github.com/titon/plugins/releases/download/zig_ls_tool-vX.Y.Z/zig_ls_tool.wasm"
 ```
 
 ZLS and Zig should use the same minor release. For example:

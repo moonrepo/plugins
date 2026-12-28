@@ -5,8 +5,8 @@ edition = "2024"
 description = "Deno toolchain WASM plugin for moon."
 authors = ["Miles Johnson"]
 license = "MIT"
-repository = "https://github.com/moonrepo/plugins"
-documentation = "https://github.com/moonrepo/plugins/tree/master/toolchains/deno"
+repository = "https://github.com/titon/plugins"
+documentation = "https://titon.dev/moon/docs/toolchains/javascript/deno"
 publish = false
 
 [package.metadata.release]

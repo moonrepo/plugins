@@ -24,7 +24,7 @@ pub fn register_tool(Json(_): Json<RegisterToolInput>) -> FnResult<Json<Register
 
 #[plugin_fn]
 pub fn load_versions(Json(_): Json<LoadVersionsInput>) -> FnResult<Json<LoadVersionsOutput>> {
-    let tags = load_git_tags("https://github.com/moonrepo/proto")?
+    let tags = load_git_tags("https://github.com/titon/proto")?
         .into_iter()
         .filter_map(|tag| {
             if tag.contains("version_spec") {
@@ -58,7 +58,7 @@ pub fn build_instructions(
     let output = BuildInstructionsOutput {
         source: Some(SourceLocation::Archive(ArchiveSource {
             url: format!(
-                "https://github.com/moonrepo/proto/releases/download/v{version}/source.tar.gz"
+                "https://github.com/titon/proto/releases/download/v{version}/source.tar.gz"
             ),
             prefix: Some(format!("proto_cli-{version}")),
         })),
@@ -141,7 +141,7 @@ pub fn download_prebuilt(
     let target_ext = if env.os.is_windows() { "zip" } else { "tar.xz" };
 
     let download_file = format!("{target_name}.{target_ext}");
-    let base_url = format!("https://github.com/moonrepo/proto/releases/download/v{version}");
+    let base_url = format!("https://github.com/titon/proto/releases/download/v{version}");
 
     // Checksums were first published with v0.14.2
     let checksum_file = (!is_older_than(14, 2)).then(|| format!("{download_file}.sha256"));

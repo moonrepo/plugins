@@ -28,8 +28,7 @@ pub fn initialize_toolchain(
     Json(_): Json<InitializeToolchainInput>,
 ) -> FnResult<Json<InitializeToolchainOutput>> {
     Ok(Json(InitializeToolchainOutput {
-        config_url: Some("https://moonrepo.dev/docs/guides/javascript/bun-handbook".into()),
-        docs_url: Some("https://moonrepo.dev/docs/config/toolchain#bun".into()),
+        docs_url: Some("https://titon.dev/moon/docs/toolchains/javascript/bun".into()),
         ..Default::default()
     }))
 }

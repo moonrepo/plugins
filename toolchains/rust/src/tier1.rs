@@ -46,8 +46,7 @@ pub fn initialize_toolchain(
     Json(_): Json<InitializeToolchainInput>,
 ) -> FnResult<Json<InitializeToolchainOutput>> {
     Ok(Json(InitializeToolchainOutput {
-        config_url: Some("https://moonrepo.dev/docs/guides/rust/handbook".into()),
-        docs_url: Some("https://moonrepo.dev/docs/config/toolchain#rust".into()),
+        docs_url: Some("https://titon.dev/moon/docs/toolchains/rust".into()),
         prompts: vec![SettingPrompt::new(
             "syncToolchainConfig",
             "Sync <property>version</property> to <file>rust-toolchain.toml</file>?",

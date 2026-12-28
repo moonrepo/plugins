@@ -1,6 +1,6 @@
 # Swift plugin
 
-[Swift](https://www.swift.org/) WASM plugin for [proto](https://github.com/moonrepo/proto).
+[Swift](https://www.swift.org/) WASM plugin for [proto](https://github.com/titon/proto).
 
 Supports Swift.org prebuilt toolchains for Linux and macOS. Requires proto v0.61 or newer.
 
@@ -14,7 +14,7 @@ This plugin is built-in to proto, but if you want to override it with an explici
 
 ```toml
 [plugins.tools]
-swift = "https://github.com/moonrepo/plugins/releases/download/swift_tool-vX.Y.Z/swift_tool.wasm"
+swift = "https://github.com/titon/plugins/releases/download/swift_tool-vX.Y.Z/swift_tool.wasm"
 ```
 
 ## Configuration

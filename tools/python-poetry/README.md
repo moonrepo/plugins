@@ -1,6 +1,6 @@
 # Python Poetry plugin
 
-Poetry WASM plugin for [proto](https://github.com/moonrepo/proto).
+Poetry WASM plugin for [proto](https://github.com/titon/proto).
 
 ## Installation
 
@@ -12,7 +12,7 @@ This plugin is built-in to proto, but if you want to override it with an explici
 
 ```toml
 [plugins.tools]
-poetry = "https://github.com/moonrepo/plugins/releases/download/python_poetry_tool-vX.Y.Z/python_poetry_tool.wasm"
+poetry = "https://github.com/titon/plugins/releases/download/python_poetry_tool-vX.Y.Z/python_poetry_tool.wasm"
 ```
 
 ## Configuration

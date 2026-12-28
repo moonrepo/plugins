@@ -1,6 +1,6 @@
 # Bun plugin
 
-[Bun](https://bun.sh/) WASM plugin for [proto](https://github.com/moonrepo/proto).
+[Bun](https://bun.sh/) WASM plugin for [proto](https://github.com/titon/proto).
 
 ## Installation
 
@@ -8,7 +8,7 @@ This plugin is built-in to proto, but if you want to override it with an explici
 
 ```toml
 [plugins.tools]
-bun = "https://github.com/moonrepo/plugins/releases/download/bun_tool-vX.Y.Z/bun_tool.wasm"
+bun = "https://github.com/titon/plugins/releases/download/bun_tool-vX.Y.Z/bun_tool.wasm"
 ```
 
 ## Configuration

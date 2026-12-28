@@ -1,6 +1,6 @@
 # Zig plugin
 
-[Zig](https://ziglang.org/) WASM plugin for [proto](https://github.com/moonrepo/proto).
+[Zig](https://ziglang.org/) WASM plugin for [proto](https://github.com/titon/proto).
 
 Supports the official prebuilt Zig archives for Linux, macOS, Windows, FreeBSD, NetBSD, and OpenBSD. Requires proto v0.61 or newer.
 
@@ -14,7 +14,7 @@ This plugin is built-in to proto, but if you want to override it with an explici
 
 ```toml
 [plugins.tools]
-zig = "https://github.com/moonrepo/plugins/releases/download/zig_tool-vX.Y.Z/zig_tool.wasm"
+zig = "https://github.com/titon/plugins/releases/download/zig_tool-vX.Y.Z/zig_tool.wasm"
 ```
 
 Install the latest development build with proto's `canary` version, or the Zig-native `master` alias.

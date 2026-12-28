@@ -50,10 +50,7 @@ pub fn initialize_toolchain(
     Json(_): Json<InitializeToolchainInput>,
 ) -> FnResult<Json<InitializeToolchainOutput>> {
     Ok(Json(InitializeToolchainOutput {
-        config_url: Some("https://moonrepo.dev/docs/config/toolchain#typescript".into()),
-        docs_url: Some(
-            "https://moonrepo.dev/docs/guides/javascript/typescript-project-refs".into(),
-        ),
+        docs_url: Some("https://titon.dev/moon/docs/toolchains/typescript".into()),
         prompts: vec![
             {
                 let mut prompt = SettingPrompt::new(

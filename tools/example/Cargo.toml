@@ -5,8 +5,8 @@ edition = "2024"
 description = "Example tool."
 authors = ["Miles Johnson"]
 license = "MIT"
-repository = "https://github.com/moonrepo/plugins"
-documentation = "https://github.com/moonrepo/plugins/tree/master/tools/example"
+repository = "https://github.com/titon/plugins"
+documentation = "https://titon.dev/proto/docs/tools/example"
 publish = false
 
 [package.metadata.release]

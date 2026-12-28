@@ -1,6 +1,6 @@
 # asdf plugin
 
-[asdf](https://asdf-vm.com/) backend WASM plugin for [proto](https://github.com/moonrepo/proto).
+[asdf](https://asdf-vm.com/) backend WASM plugin for [proto](https://github.com/titon/proto).
 
 ## Unsupported
 
@@ -12,7 +12,7 @@ This plugin is built-in to proto, but if you want to override it with an explici
 
 ```toml
 [plugins]
-asdf = "https://github.com/moonrepo/plugins/releases/download/asdf_backend-vX.Y.Z/asdf_backend.wasm"
+asdf = "https://github.com/titon/plugins/releases/download/asdf_backend-vX.Y.Z/asdf_backend.wasm"
 ```
 
 ## Configuration

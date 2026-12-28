@@ -1,5 +1,11 @@
 # Zig plugin
 
+## Unreleased
+
+#### ⚙️ Internal
+
+- Initial changes for the moonrepo -> Titon rebrand.
+
 ## 0.2.0
 
 #### 💥 Breaking

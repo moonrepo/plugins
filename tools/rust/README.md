@@ -1,6 +1,6 @@
 # Rust plugin
 
-[Rust](https://www.rust-lang.org/) WASM plugin for [proto](https://github.com/moonrepo/proto).
+[Rust](https://www.rust-lang.org/) WASM plugin for [proto](https://github.com/titon/proto).
 
 ## Installation
 
@@ -12,7 +12,7 @@ This plugin is built-in to proto, but if you want to override it with an explici
 
 ```toml
 [plugins.tools]
-rust = "https://github.com/moonrepo/plugins/releases/download/rust_tool-vX.Y.Z/rust_tool.wasm"
+rust = "https://github.com/titon/plugins/releases/download/rust_tool-vX.Y.Z/rust_tool.wasm"
 ```
 
 ## Configuration

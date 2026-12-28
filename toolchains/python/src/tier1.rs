@@ -80,8 +80,7 @@ pub fn initialize_toolchain(
     Json(input): Json<InitializeToolchainInput>,
 ) -> FnResult<Json<InitializeToolchainOutput>> {
     let mut output = InitializeToolchainOutput {
-        config_url: Some("https://moonrepo.dev/docs/config/toolchain#python".into()),
-        docs_url: Some("https://moonrepo.dev/docs/config/toolchain#python".into()),
+        docs_url: Some("https://titon.dev/moon/docs/toolchains/python".into()),
         ..Default::default()
     };
 

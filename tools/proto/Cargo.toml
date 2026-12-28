@@ -5,8 +5,8 @@ edition = "2024"
 description = "Internal-only WASM plugin for managing proto itself."
 authors = ["Miles Johnson"]
 license = "MIT"
-repository = "https://github.com/moonrepo/plugins"
-documentation = "https://github.com/moonrepo/plugins/tree/master/tools/proto"
+repository = "https://github.com/titon/plugins"
+documentation = "https://titon.dev/proto/docs/tools/proto"
 publish = false
 
 [package.metadata.release]

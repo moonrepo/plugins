@@ -1,6 +1,6 @@
 # Python uv plugin
 
-uv WASM plugin for [proto](https://github.com/moonrepo/proto).
+uv WASM plugin for [proto](https://github.com/titon/proto).
 
 ## Installation
 
@@ -12,7 +12,7 @@ This plugin is built-in to proto, but if you want to override it with an explici
 
 ```toml
 [plugins.tools]
-uv = "https://github.com/moonrepo/plugins/releases/download/python_uv_tool-vX.Y.Z/python_uv_tool.wasm"
+uv = "https://github.com/titon/plugins/releases/download/python_uv_tool-vX.Y.Z/python_uv_tool.wasm"
 ```
 
 ## Configuration
