@@ -56,7 +56,7 @@ mod go_tool {
                 &sandbox,
                 "go.mod",
                 r#"
-module github.com/moonrepo/go-plugin
+module github.com/titon/go-plugin
 
 go 1.20
 
@@ -82,7 +82,7 @@ require (
                 &sandbox,
                 "go.mod",
                 r#"
-module github.com/moonrepo/go-plugin
+module github.com/titon/go-plugin
 
 require (
     github.com/99designs/gqlgen v0.17.25

@@ -28,7 +28,7 @@ mod npm_backend_versions {
         async fn errors_for_unknown_package() {
             let sandbox = create_empty_proto_sandbox();
             let plugin = sandbox
-                .create_plugin("npm:moonrepo-this-package-does-not-exist")
+                .create_plugin("npm:this-package-does-not-exist")
                 .await;
 
             plugin.load_versions(LoadVersionsInput::default()).await;
@@ -65,7 +65,7 @@ mod npm_backend_versions {
         async fn errors_for_unknown_package() {
             let sandbox = create_empty_proto_sandbox();
             let plugin = sandbox
-                .create_plugin_with_config("npm:moonrepo-this-package-does-not-exist", |cfg| {
+                .create_plugin_with_config("npm:this-package-does-not-exist", |cfg| {
                     cfg.backend_config(NpmBackendConfig { bun: true });
                 })
                 .await;

@@ -41,11 +41,11 @@ for (let pkg of packages) {
   // https://docs.github.com/en/packages/learn-github-packages/connecting-a-repository-to-a-package
   const annosPath = join(pkg.root, "annotations.json");
   const annos = {
-    "moonrepo.runtime":
+    "titon.runtime":
       pkg.name.endsWith("toolchain") || pkg.name.endsWith("extension") ? "moon" : "proto",
-    "moonrepo.plugin.type": pkg.name.split("_")[1],
-    "moonrepo.plugin.format": "wasm",
-    "org.opencontainers.image.vendor": "moonrepo",
+    "titon.plugin.type": pkg.name.split("_")[1],
+    "titon.plugin.format": "wasm",
+    "org.opencontainers.image.vendor": "titon",
     "org.opencontainers.image.version": pkg.version,
     "org.opencontainers.image.title": pkg.name,
     "org.opencontainers.image.description": pkg.description || undefined,
@@ -76,7 +76,7 @@ for (let pkg of packages) {
     annosPath,
     "--artifact-type",
     "application/wasm",
-    `ghcr.io/moonrepo/${pkg.name}:${pkg.version},latest`,
+    `ghcr.io/titon/${pkg.name}:${pkg.version},latest`,
     `${wasmFile}:application/wasm`,
   ];
 

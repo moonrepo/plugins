@@ -55,7 +55,7 @@ mod download_extension {
             .execute_extension(ExecuteExtensionInput {
                 args: vec![
                     "--url".into(),
-                    "https://raw.githubusercontent.com/moonrepo/moon/master/README.md".into(),
+                    "https://raw.githubusercontent.com/titon/moon/master/README.md".into(),
                     "--dest".into(),
                     "./dest".into(),
                 ],
@@ -73,7 +73,7 @@ mod download_extension {
             .execute_extension(ExecuteExtensionInput {
                 args: vec![
                     "--url".into(),
-                    "https://raw.githubusercontent.com/moonrepo/moon/master/README.md".into(),
+                    "https://raw.githubusercontent.com/titon/moon/master/README.md".into(),
                     "--dest".into(),
                     ".".into(),
                 ],
@@ -96,7 +96,7 @@ mod download_extension {
             .execute_extension(ExecuteExtensionInput {
                 args: vec![
                     "--url".into(),
-                    "https://raw.githubusercontent.com/moonrepo/moon/master/README.md".into(),
+                    "https://raw.githubusercontent.com/titon/moon/master/README.md".into(),
                     "--dest".into(),
                     "./sub/dir".into(),
                 ],
@@ -116,7 +116,7 @@ mod download_extension {
             .execute_extension(ExecuteExtensionInput {
                 args: vec![
                     "--url".into(),
-                    "https://raw.githubusercontent.com/moonrepo/moon/master/README.md".into(),
+                    "https://raw.githubusercontent.com/titon/moon/master/README.md".into(),
                     "--dest".into(),
                     "./sub/dir".into(),
                     "--name".into(),
@@ -138,7 +138,7 @@ mod download_extension {
             .execute_extension(ExecuteExtensionInput {
                 args: vec![
                     "--url".into(),
-                    "https://raw.githubusercontent.com/moonrepo/moon/master/README.md?raw=true#top"
+                    "https://raw.githubusercontent.com/titon/moon/master/README.md?raw=true#top"
                         .into(),
                 ],
                 ..Default::default()
@@ -157,7 +157,7 @@ mod download_extension {
             .execute_extension(ExecuteExtensionInput {
                 args: vec![
                     "--url".into(),
-                    "https://raw.githubusercontent.com/moonrepo/moon/master/README.md".into(),
+                    "https://raw.githubusercontent.com/titon/moon/master/README.md".into(),
                     "--dest".into(),
                     sandbox.path().join("sub").to_string_lossy().to_string(),
                 ],

@@ -6,6 +6,10 @@
 
 - Fixed project `metadata` being written in a different order on each run.
 
+#### ⚙️ Internal
+
+- Initial changes for the moonrepo -> Titon rebrand.
+
 ## 2.0.0
 
 #### 🚀 Updates

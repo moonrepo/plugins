@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+#### ⚙️ Internal
+
+- Initial changes for the moonrepo -> Titon rebrand.
+
 ## 1.0.0
 
 #### 🚀 Updates
