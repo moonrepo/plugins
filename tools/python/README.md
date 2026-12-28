@@ -1,6 +1,6 @@
 # Python plugin
 
-[Python](https://www.python.org/) WASM plugin for [proto](https://github.com/moonrepo/proto).
+[Python](https://www.python.org/) WASM plugin for [proto](https://github.com/titon/proto).
 
 ## Installation
 
@@ -12,7 +12,7 @@ This plugin is built-in to proto, but if you want to override it with an explici
 
 ```toml
 [plugins.tools]
-python = "https://github.com/moonrepo/plugins/releases/download/python_tool-vX.Y.Z/python_tool.wasm"
+python = "https://github.com/titon/plugins/releases/download/python_tool-vX.Y.Z/python_tool.wasm"
 ```
 
 ## Configuration

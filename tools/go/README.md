@@ -1,6 +1,6 @@
 # Go plugin
 
-[Go](https://go.dev/) WASM plugin for [proto](https://github.com/moonrepo/proto).
+[Go](https://go.dev/) WASM plugin for [proto](https://github.com/titon/proto).
 
 ## Installation
 
@@ -12,7 +12,7 @@ This plugin is built-in to proto, but if you want to override it with an explici
 
 ```toml
 [plugins.tools]
-go = "https://github.com/moonrepo/plugins/releases/download/go_tool-vX.Y.Z/go_tool.wasm"
+go = "https://github.com/titon/plugins/releases/download/go_tool-vX.Y.Z/go_tool.wasm"
 ```
 
 ## Configuration

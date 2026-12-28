@@ -12,9 +12,9 @@ download-file = "moon-{arch}-apple-darwin"
 download-file = "moon-{arch}-pc-windows-msvc.exe"
 
 [install]
-download-url = "https://github.com/moonrepo/moon/releases/download/v{version}/{download_file}"
+download-url = "https://github.com/titon/moon/releases/download/v{version}/{download_file}"
 unpack = false
 
 [resolve]
-git-url = "https://github.com/moonrepo/moon"
+git-url = "https://github.com/titon/moon"
 version-pattern = "^v((?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+))"

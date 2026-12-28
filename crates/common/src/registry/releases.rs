@@ -157,7 +157,7 @@ pub fn fetch_versions(
     }
 
     let res: VersionsResponse = fetch_json(format!(
-        "https://registry.moonrepo.app/releases/{language}/versions?{}",
+        "https://registry.titon.dev/releases/{language}/versions?{}",
         query.join("&")
     ))?;
 
@@ -167,7 +167,7 @@ pub fn fetch_versions(
 #[cfg(feature = "wasm")]
 pub fn fetch_release(language: &str, version: &Version) -> AnyResult<Release> {
     let res: ReleaseResponse = fetch_json(format!(
-        "https://registry.moonrepo.app/releases/{language}/{version}"
+        "https://registry.titon.dev/releases/{language}/{version}"
     ))?;
 
     Ok(res.data)

@@ -5,8 +5,8 @@ edition = "2024"
 description = "Java (JDK/JRE) WASM plugin for proto."
 authors = ["Miles Johnson"]
 license = "MIT"
-repository = "https://github.com/moonrepo/plugins"
-documentation = "https://github.com/moonrepo/plugins/tree/master/tools/java"
+repository = "https://github.com/titon/plugins"
+documentation = "https://github.com/titon/plugins/tree/master/tools/java"
 publish = false
 
 [package.metadata.release]

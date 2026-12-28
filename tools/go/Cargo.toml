@@ -5,8 +5,8 @@ edition = "2024"
 description = "Go WASM plugin for proto."
 authors = ["Miles Johnson"]
 license = "MIT"
-repository = "https://github.com/moonrepo/plugins"
-documentation = "https://github.com/moonrepo/plugins/tree/master/tools/go"
+repository = "https://github.com/titon/plugins"
+documentation = "https://github.com/titon/plugins/tree/master/tools/go"
 publish = false
 
 [package.metadata.release]

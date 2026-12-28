@@ -1,6 +1,6 @@
 # Schema-based plugin
 
-A WASM plugin that powers [proto](https://github.com/moonrepo/proto)'s [TOML/JSON/YAML plugin](https://titon.dev/proto/docs/advanced/schema-plugin) pattern. This plugin is responsible for parsing the TOML schema file and providing the necessary information to proto by implementing the applicable WASM functions.
+A WASM plugin that powers [proto](https://github.com/titon/proto)'s [TOML/JSON/YAML plugin](https://titon.dev/proto/docs/advanced/schema-plugin) pattern. This plugin is responsible for parsing the TOML schema file and providing the necessary information to proto by implementing the applicable WASM functions.
 
 ## Installation
 
@@ -8,7 +8,7 @@ This plugin is built-in to proto, but if you want to override it with an explici
 
 ```toml
 [plugins.tools]
-internal-schema = "https://github.com/moonrepo/plugins/releases/download/schema_tool-vX.Y.Z/schema_tool.wasm"
+internal-schema = "https://github.com/titon/plugins/releases/download/schema_tool-vX.Y.Z/schema_tool.wasm"
 ```
 
 ## Configuration

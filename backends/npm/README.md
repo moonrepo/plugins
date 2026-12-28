@@ -1,6 +1,6 @@
 # npm plugin
 
-[npm](https://docs.npmjs.com) backend WASM plugin for [proto](https://github.com/moonrepo/proto), that will install CLIs from [npmjs.com](https://npmjs.com).
+[npm](https://docs.npmjs.com) backend WASM plugin for [proto](https://github.com/titon/proto), that will install CLIs from [npmjs.com](https://npmjs.com).
 
 ## Installation
 
@@ -8,7 +8,7 @@ This plugin is built-in to proto, but if you want to override it with an explici
 
 ```toml
 [plugins.backends]
-npm = "https://github.com/moonrepo/plugins/releases/download/npm_backend-vX.Y.Z/npm_backend.wasm"
+npm = "https://github.com/titon/plugins/releases/download/npm_backend-vX.Y.Z/npm_backend.wasm"
 ```
 
 ## Configuration

@@ -23,12 +23,12 @@ The changelogs list many of these failures:
 - The JavaScript toolchain failed on `bun.lock` files with nested overrides (lockfile v3). It also
   failed on Git dependencies with both package metadata and an integrity hash, and panicked on an
   empty workspace entry. It failed on pnpm v10's multi-document `pnpm-lock.yaml` files too
-  ([#132](https://github.com/moonrepo/plugins/pull/132)).
+  ([#132](https://github.com/titon/plugins/pull/132)).
 - The Go toolchain failed on `go.mod` files where `tool` is a list, and on `tool ()`.
 - The Rust toolchain's `docker prune` failed with "unknown variant `custom-build`" when a crate has a
   build script.
 - The npm backend failed to load versions with npm v12, which wraps `npm view --json` output in an
-  array ([#198](https://github.com/moonrepo/plugins/issues/198)).
+  array ([#198](https://github.com/titon/plugins/issues/198)).
 - Several tools, including Deno, Java and Poetry, failed on comments in version files, like
   `.dvmrc` and `.java-version`.
 

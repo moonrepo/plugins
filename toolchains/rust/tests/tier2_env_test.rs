@@ -878,7 +878,7 @@ mod rust_toolchain_tier2 {
             );
         }
 
-        // https://github.com/moonrepo/plugins/issues/137
+        // https://github.com/titon/plugins/issues/137
 
         #[tokio::test(flavor = "multi_thread")]
         async fn only_installs_missing_bins() {

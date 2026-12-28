@@ -228,7 +228,7 @@ mod tests {
         ));
     }
 
-    // https://github.com/moonrepo/plugins/issues/174
+    // https://github.com/titon/plugins/issues/174
     #[test]
     fn parses_github_entry_with_integrity() {
         assert!(matches!(
@@ -239,7 +239,7 @@ mod tests {
         ));
     }
 
-    // https://github.com/moonrepo/moon/issues/2049
+    // https://github.com/titon/moon/issues/2049
     #[test]
     fn parses_github_entry_without_integrity() {
         assert!(matches!(

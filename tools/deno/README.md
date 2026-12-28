@@ -1,6 +1,6 @@
 # Deno plugin
 
-[Deno](https://deno.land/) WASM plugin for [proto](https://github.com/moonrepo/proto).
+[Deno](https://deno.land/) WASM plugin for [proto](https://github.com/titon/proto).
 
 ## Installation
 
@@ -8,7 +8,7 @@ This plugin is built-in to proto, but if you want to override it with an explici
 
 ```toml
 [plugins.tools]
-deno = "https://github.com/moonrepo/plugins/releases/download/deno_tool-vX.Y.Z/deno_tool.wasm"
+deno = "https://github.com/titon/plugins/releases/download/deno_tool-vX.Y.Z/deno_tool.wasm"
 ```
 
 ## Configuration

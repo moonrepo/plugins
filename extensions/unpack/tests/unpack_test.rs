@@ -41,7 +41,7 @@ mod unpack_extension {
             .execute_extension(ExecuteExtensionInput {
                 args: vec![
                     "--src".into(),
-                    "https://github.com/moonrepo/moon/archive/refs/tags/v1.0.0.zip".into(),
+                    "https://github.com/titon/moon/archive/refs/tags/v1.0.0.zip".into(),
                     "--dest".into(),
                     "./dest".into(),
                 ],
@@ -268,7 +268,7 @@ mod unpack_extension {
             .execute_extension(ExecuteExtensionInput {
                 args: vec![
                     "--src".into(),
-                    "https://github.com/moonrepo/moon/archive/refs/tags/v1.0.0.tar.gz".into(),
+                    "https://github.com/titon/moon/archive/refs/tags/v1.0.0.tar.gz".into(),
                     "--dest".into(),
                     "./out".into(),
                 ],
@@ -289,7 +289,7 @@ mod unpack_extension {
             .execute_extension(ExecuteExtensionInput {
                 args: vec![
                     "--src".into(),
-                    "https://github.com/moonrepo/moon/archive/refs/tags/v1.0.0.zip".into(),
+                    "https://github.com/titon/moon/archive/refs/tags/v1.0.0.zip".into(),
                     "--dest".into(),
                     "./out".into(),
                 ],

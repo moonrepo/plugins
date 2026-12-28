@@ -39,10 +39,10 @@ mod proto_tool {
                 archive_prefix: Some("proto_cli-aarch64-unknown-linux-gnu".into()),
                 checksum_name: Some("proto_cli-aarch64-unknown-linux-gnu.tar.xz.sha256".into()),
                 checksum_url: Some(
-                    "https://github.com/moonrepo/proto/releases/download/v0.63.2/proto_cli-aarch64-unknown-linux-gnu.tar.xz.sha256".into()
+                    "https://github.com/titon/proto/releases/download/v0.63.2/proto_cli-aarch64-unknown-linux-gnu.tar.xz.sha256".into()
                 ),
                 download_name: Some("proto_cli-aarch64-unknown-linux-gnu.tar.xz".into()),
-                download_url: "https://github.com/moonrepo/proto/releases/download/v0.63.2/proto_cli-aarch64-unknown-linux-gnu.tar.xz".into(),
+                download_url: "https://github.com/titon/proto/releases/download/v0.63.2/proto_cli-aarch64-unknown-linux-gnu.tar.xz".into(),
                 ..Default::default()
             }
         );
@@ -56,10 +56,10 @@ mod proto_tool {
                 archive_prefix: Some("proto_cli-x86_64-pc-windows-msvc".into()),
                 checksum_name: Some("proto_cli-x86_64-pc-windows-msvc.zip.sha256".into()),
                 checksum_url: Some(
-                    "https://github.com/moonrepo/proto/releases/download/v0.63.2/proto_cli-x86_64-pc-windows-msvc.zip.sha256".into()
+                    "https://github.com/titon/proto/releases/download/v0.63.2/proto_cli-x86_64-pc-windows-msvc.zip.sha256".into()
                 ),
                 download_name: Some("proto_cli-x86_64-pc-windows-msvc.zip".into()),
-                download_url: "https://github.com/moonrepo/proto/releases/download/v0.63.2/proto_cli-x86_64-pc-windows-msvc.zip".into(),
+                download_url: "https://github.com/titon/proto/releases/download/v0.63.2/proto_cli-x86_64-pc-windows-msvc.zip".into(),
                 ..Default::default()
             }
         );
@@ -78,7 +78,7 @@ mod proto_tool {
             DownloadPrebuiltOutput {
                 archive_prefix: Some("proto_cli-v0.8.2-aarch64-apple-darwin".into()),
                 download_name: Some("proto_cli-v0.8.2-aarch64-apple-darwin.tar.xz".into()),
-                download_url: "https://github.com/moonrepo/proto/releases/download/v0.8.2/proto_cli-v0.8.2-aarch64-apple-darwin.tar.xz".into(),
+                download_url: "https://github.com/titon/proto/releases/download/v0.8.2/proto_cli-v0.8.2-aarch64-apple-darwin.tar.xz".into(),
                 ..Default::default()
             }
         );
@@ -91,7 +91,7 @@ mod proto_tool {
             DownloadPrebuiltOutput {
                 archive_prefix: Some("proto_cli-aarch64-apple-darwin".into()),
                 download_name: Some("proto_cli-aarch64-apple-darwin.tar.xz".into()),
-                download_url: "https://github.com/moonrepo/proto/releases/download/v0.14.1/proto_cli-aarch64-apple-darwin.tar.xz".into(),
+                download_url: "https://github.com/titon/proto/releases/download/v0.14.1/proto_cli-aarch64-apple-darwin.tar.xz".into(),
                 ..Default::default()
             }
         );

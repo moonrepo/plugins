@@ -1,6 +1,6 @@
 # Node.js plugin
 
-Node.js WASM plugin for [proto](https://github.com/moonrepo/proto).
+Node.js WASM plugin for [proto](https://github.com/titon/proto).
 
 ## Installation
 
@@ -12,7 +12,7 @@ This plugin is built-in to proto, but if you want to override it with an explici
 
 ```toml
 [plugins.tools]
-node = "https://github.com/moonrepo/plugins/releases/download/node_tool-vX.Y.Z/node_tool.wasm"
+node = "https://github.com/titon/plugins/releases/download/node_tool-vX.Y.Z/node_tool.wasm"
 ```
 
 ## Configuration

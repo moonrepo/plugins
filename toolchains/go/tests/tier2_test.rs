@@ -1687,7 +1687,7 @@ mod go_toolchain_tier2 {
             assert!(output.commands.is_empty());
         }
 
-        // https://github.com/moonrepo/plugins/issues/137
+        // https://github.com/titon/plugins/issues/137
 
         #[tokio::test(flavor = "multi_thread")]
         async fn only_installs_missing_bins() {

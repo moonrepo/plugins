@@ -1,6 +1,6 @@
 # Kotlin plugin
 
-[Kotlin](https://kotlinlang.org/) compiler WASM plugin for [proto](https://github.com/moonrepo/proto).
+[Kotlin](https://kotlinlang.org/) compiler WASM plugin for [proto](https://github.com/titon/proto).
 
 ## Installation
 
@@ -15,7 +15,7 @@ This plugin is built-in to proto, but if you want to override it with an explici
 
 ```toml
 [plugins.tools]
-kotlin = "https://github.com/moonrepo/plugins/releases/download/kotlin_tool-vX.Y.Z/kotlin_tool.wasm"
+kotlin = "https://github.com/titon/plugins/releases/download/kotlin_tool-vX.Y.Z/kotlin_tool.wasm"
 ```
 
 This plugin installs the portable command-line compiler ZIP from JetBrains. It supports Linux, macOS, and Windows with a compatible Java runtime. Kotlin/Native and the experimental compiler native image are separate distributions and are not installed by this plugin.

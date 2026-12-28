@@ -1,6 +1,6 @@
 # Java plugin
 
-[Java](https://www.java.com/en/) WASM plugin for [proto](https://github.com/moonrepo/proto).
+[Java](https://www.java.com/en/) WASM plugin for [proto](https://github.com/titon/proto).
 
 ## Installation
 
@@ -12,7 +12,7 @@ This plugin is built-in to proto, but if you want to override it with an explici
 
 ```toml
 [plugins.tools]
-java = "https://github.com/moonrepo/plugins/releases/download/java_tool-vX.Y.Z/java_tool.wasm"
+java = "https://github.com/titon/plugins/releases/download/java_tool-vX.Y.Z/java_tool.wasm"
 ```
 
 ## Vendors

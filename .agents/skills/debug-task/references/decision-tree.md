@@ -53,7 +53,7 @@ Common inheritance failures:
 
 Task IDs must start with a letter and can contain `a-z`, `A-Z`, `0-9`, `-`,
 `_`, `/`, and `.` (see
-[id_regex.rs](https://github.com/moonrepo/starbase/blob/master/crates/id/src/id_regex.rs#L10)
+[id_regex.rs](https://github.com/titon/starbase/blob/master/crates/id/src/id_regex.rs#L10)
 for the full pattern). Check for typos, especially with similar names
 (e.g., `build` vs `buildApp`).
 
