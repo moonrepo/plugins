@@ -6,7 +6,7 @@ description = "Bun WASM plugin for proto."
 authors = ["Miles Johnson"]
 license = "MIT"
 repository = "https://github.com/titon/plugins"
-documentation = "https://github.com/titon/plugins/tree/master/tools/bun"
+documentation = "https://titon.dev/proto/docs/tools/bun"
 publish = false
 
 [package.metadata.release]

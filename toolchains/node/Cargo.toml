@@ -6,7 +6,7 @@ description = "Node.js toolchain WASM plugin for moon."
 authors = ["Miles Johnson"]
 license = "MIT"
 repository = "https://github.com/titon/plugins"
-documentation = "https://github.com/titon/plugins/tree/master/toolchains/node"
+documentation = "https://titon.dev/moon/docs/toolchains/javascript/node"
 publish = false
 
 [package.metadata.release]

@@ -6,7 +6,7 @@ description = "ZLS WASM plugin for proto."
 authors = ["Miles Johnson"]
 license = "MIT"
 repository = "https://github.com/titon/plugins"
-documentation = "https://github.com/titon/plugins/tree/master/tools/zig-ls"
+documentation = "https://titon.dev/proto/docs/tools/zig-ls"
 publish = false
 
 [package.metadata.release]

@@ -6,7 +6,7 @@ description = "Internal-only WASM plugin for managing proto itself."
 authors = ["Miles Johnson"]
 license = "MIT"
 repository = "https://github.com/titon/plugins"
-documentation = "https://github.com/titon/plugins/tree/master/tools/proto"
+documentation = "https://titon.dev/proto/docs/tools/proto"
 publish = false
 
 [package.metadata.release]

@@ -6,7 +6,7 @@ description = "Go WASM plugin for proto."
 authors = ["Miles Johnson"]
 license = "MIT"
 repository = "https://github.com/titon/plugins"
-documentation = "https://github.com/titon/plugins/tree/master/tools/go"
+documentation = "https://titon.dev/proto/docs/tools/go"
 publish = false
 
 [package.metadata.release]

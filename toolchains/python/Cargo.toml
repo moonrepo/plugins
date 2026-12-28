@@ -6,7 +6,7 @@ description = "Python toolchain WASM plugin for moon."
 authors = ["Miles Johnson"]
 license = "MIT"
 repository = "https://github.com/titon/plugins"
-documentation = "https://github.com/titon/plugins/tree/master/toolchains/python"
+documentation = "https://titon.dev/moon/docs/toolchains/python"
 publish = false
 
 [package.metadata.release]

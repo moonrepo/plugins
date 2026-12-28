@@ -6,7 +6,7 @@ description = ".NET WASM plugin for proto."
 authors = ["Wouter Tiben"]
 license = "MIT"
 repository = "https://github.com/titon/plugins"
-documentation = "https://github.com/titon/plugins/tree/master/tools/dotnet"
+documentation = "https://titon.dev/proto/docs/tools/dotnet"
 publish = false
 
 [package.metadata.release]

@@ -6,7 +6,7 @@ description = "Node.js dependency managers (npm, pnpm, yarn, nub) toolchain WASM
 authors = ["Miles Johnson"]
 license = "MIT"
 repository = "https://github.com/titon/plugins"
-documentation = "https://github.com/titon/plugins/tree/master/toolchains/node-depman"
+documentation = "https://titon.dev/moon/docs/toolchains/javascript"
 publish = false
 
 [package.metadata.release]

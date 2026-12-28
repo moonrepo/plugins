@@ -6,7 +6,7 @@ description = "Java (JDK/JRE) WASM plugin for proto."
 authors = ["Miles Johnson"]
 license = "MIT"
 repository = "https://github.com/titon/plugins"
-documentation = "https://github.com/titon/plugins/tree/master/tools/java"
+documentation = "https://titon.dev/proto/docs/tools/java"
 publish = false
 
 [package.metadata.release]

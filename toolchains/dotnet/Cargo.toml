@@ -6,7 +6,7 @@ description = ".NET toolchain WASM plugin for moon."
 authors = ["Wouter Tiben"]
 license = "MIT"
 repository = "https://github.com/titon/plugins"
-documentation = "https://github.com/titon/plugins/tree/master/toolchains/dotnet"
+documentation = "https://titon.dev/moon/docs/toolchains/dotnet"
 publish = false
 
 [package.metadata.release]

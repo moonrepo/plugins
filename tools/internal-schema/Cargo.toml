@@ -6,7 +6,7 @@ description = "Schema-based WASM plugin for proto, powering the TOML plugin patt
 authors = ["Miles Johnson"]
 license = "MIT"
 repository = "https://github.com/titon/plugins"
-documentation = "https://github.com/titon/plugins/tree/master/tools/internal-schema"
+documentation = "https://titon.dev/proto/docs/tools/internal-schema"
 publish = false
 
 [package.metadata.release]

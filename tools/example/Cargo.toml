@@ -6,7 +6,7 @@ description = "Example tool."
 authors = ["Miles Johnson"]
 license = "MIT"
 repository = "https://github.com/titon/plugins"
-documentation = "https://github.com/titon/plugins/tree/master/tools/example"
+documentation = "https://titon.dev/proto/docs/tools/example"
 publish = false
 
 [package.metadata.release]

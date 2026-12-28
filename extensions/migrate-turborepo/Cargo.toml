@@ -6,7 +6,7 @@ description = "moon extension WASM plugin for migrating a Turborepo repository t
 authors = ["Miles Johnson"]
 license = "MIT"
 repository = "https://github.com/titon/plugins"
-documentation = "https://github.com/titon/plugins/tree/master/extensions/migrate-turborepo"
+documentation = "https://titon.dev/moon/docs/extensions/migrate-turborepo"
 publish = false
 
 [lib]
