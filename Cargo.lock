@@ -4938,7 +4938,7 @@ dependencies = [
 
 [[package]]
 name = "python_uv_tool"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "extism-pdk",
  "lang_python_common",
