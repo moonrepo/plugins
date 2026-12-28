@@ -4869,7 +4869,7 @@ dependencies = [
 
 [[package]]
 name = "python_poetry_tool"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "extism-pdk",
  "lang_python_common",
