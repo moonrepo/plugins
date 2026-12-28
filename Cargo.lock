@@ -4812,7 +4812,7 @@ dependencies = [
 
 [[package]]
 name = "proto_tool"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "extism-pdk",
  "proto_pdk",
