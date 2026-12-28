@@ -1,6 +1,6 @@
 # Swift plugin
 
-## Unreleased
+## 0.2.2
 
 #### ⚙️ Internal
 
