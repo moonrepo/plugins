@@ -1,6 +1,6 @@
 # ZLS plugin
 
-## Unreleased
+## 0.2.1
 
 #### ⚙️ Internal
 
