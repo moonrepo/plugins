@@ -5683,7 +5683,7 @@ checksum = "9d6a5ee0111f29595ffb95fc780133e0761a4482075b081b45b35a75aa526078"
 
 [[package]]
 name = "schema_tool"
-version = "0.20.0"
+version = "0.20.1"
 dependencies = [
  "extism-pdk",
  "proto_pdk",
