@@ -543,7 +543,7 @@ dependencies = [
 
 [[package]]
 name = "cargo_backend"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "backend_common",
  "extism-pdk",
