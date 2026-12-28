@@ -1,6 +1,6 @@
 [package]
 name = "download_extension"
-version = "2.0.0"
+version = "2.0.1"
 edition = "2024"
 description = "moon extension WASM plugin for downloading a file from a URL."
 authors = ["Miles Johnson"]
