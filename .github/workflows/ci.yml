@@ -22,7 +22,7 @@ jobs:
   #     fail-fast: false
   #   steps:
   #     - uses: actions/checkout@v7
-  #     - uses: moonrepo/setup-rust@v1
+  #     - uses: titon/setup-rust@v1
   #       with:
   #         cache: false
   #         components: rustfmt
@@ -36,7 +36,7 @@ jobs:
   #     fail-fast: false
   #   steps:
   #     - uses: actions/checkout@v7
-  #     - uses: moonrepo/setup-rust@v1
+  #     - uses: titon/setup-rust@v1
   #       with:
   #         cache: false
   #         components: clippy
@@ -50,14 +50,14 @@ jobs:
   #     fail-fast: false
   #   steps:
   #     - uses: actions/checkout@v7
-  #     - uses: moonrepo/setup-rust@v1
+  #     - uses: titon/setup-rust@v1
   #       with:
   #         bins: cargo-nextest
   #         cache: false # Runs out of disk space
-  #     - uses: moonrepo/setup-toolchain@v0
+  #     - uses: titon/setup-toolchain@v0
   #       with:
   #         moon-version: latest
-  #     - uses: moonrepo/build-wasm-plugin@v0
+  #     - uses: titon/build-wasm-plugin@v0
   #     - run: cargo nextest run --no-default-features
   plan:
     name: Plan
@@ -69,7 +69,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: moonrepo/setup-toolchain@v0
+      - uses: titon/setup-toolchain@v0
         with:
           auto-install: true
       - id: plan
@@ -88,10 +88,10 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: moonrepo/setup-toolchain@v0
+      - uses: titon/setup-toolchain@v0
         with:
           auto-install: true
-      - uses: moonrepo/setup-rust@v1
+      - uses: titon/setup-rust@v1
         with:
           bins: cargo-nextest
           cache: false # Runs out of disk space
@@ -101,14 +101,14 @@ jobs:
       # msbuild`, and `-getProperty`/`-getItem` JSON output requires SDK 8+.
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: "8.0.x"
       - run: moon ci --color --job ${{ matrix.job }} --job-total ${{ needs.plan.outputs.job-total }} --log debug
         # env:
         #   DEPOT_TOKEN: ${{ secrets.DEPOT_TOKEN }}
         #   MOON_DEBUG_REMOTE: true
       - run: cat .moon/cache/daemon/server.log || true
         if: failure()
-      - uses: moonrepo/run-report-action@v1
+      - uses: titon/moon-run-report@v2
         if: success() || failure()
         with:
           access-token: ${{ secrets.GITHUB_TOKEN }}
